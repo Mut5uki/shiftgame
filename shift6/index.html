@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SHIFT · 六键</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Noto+Sans+SC:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg0: #12151a;
+        --bg1: #1a1f28;
+        --ink: #e8ecf2;
+        --dim: #8a93a3;
+        --line: #2a3140;
+        --cell0: #1e2430;
+        --cell1: #f0c14b;
+        --cell1-edge: #d4a62e;
+        --ghost: rgba(240, 193, 75, 0.22);
+        --ok: #7dcf8a;
+        --accent: #5ec4c0;
+        --key: #252b38;
+        --key-hi: #323a4c;
+        --flash: #fff6d6;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background:
+          radial-gradient(ellipse 80% 50% at 50% -10%, #243044 0%, transparent 55%),
+          var(--bg0);
+        color: var(--ink);
+        font-family: "Noto Sans SC", system-ui, sans-serif;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        padding: 18px 14px 28px;
+      }
+      .shell {
+        width: min(640px, 100%);
+      }
+      .top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+      .brand {
+        font-family: "IBM Plex Mono", monospace;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        font-size: 0.95rem;
+        color: var(--accent);
+      }
+      .meta {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.78rem;
+        color: var(--dim);
+      }
+      .blurb {
+        background: var(--bg1);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 14px;
+        min-height: 3.2em;
+      }
+      .blurb .title {
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      .blurb .text {
+        color: var(--dim);
+        font-size: 0.9rem;
+        line-height: 1.45;
+      }
+      .stage {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 16px;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+      @media (max-width: 520px) {
+        .stage {
+          grid-template-columns: 1fr;
+          justify-items: center;
+        }
+        .goal-wrap {
+          order: -1;
+        }
+      }
+      .board-wrap {
+        position: relative;
+        justify-self: center;
+      }
+      canvas#board {
+        display: block;
+        border-radius: 10px;
+        background: var(--bg1);
+        border: 1px solid var(--line);
+        image-rendering: pixelated;
+      }
+      .goal-wrap {
+        text-align: center;
+      }
+      .goal-label {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.7rem;
+        letter-spacing: 0.12em;
+        color: var(--dim);
+        margin-bottom: 6px;
+      }
+      canvas#goal {
+        display: block;
+        margin: 0 auto;
+        border-radius: 8px;
+        background: var(--bg1);
+        border: 1px dashed var(--line);
+        image-rendering: pixelated;
+      }
+      .keys {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      @media (max-width: 520px) {
+        .keys {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+      .key {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: var(--key);
+        color: var(--ink);
+        border-radius: 10px;
+        padding: 10px 6px 8px;
+        cursor: pointer;
+        font-family: "IBM Plex Mono", monospace;
+        transition: background 0.12s, border-color 0.12s, transform 0.08s;
+      }
+      .key:hover {
+        background: var(--key-hi);
+        border-color: #3d465c;
+      }
+      .key:active,
+      .key.pressed {
+        transform: translateY(1px);
+        background: #3a4256;
+        border-color: var(--accent);
+      }
+      .key .k {
+        display: block;
+        font-weight: 700;
+        font-size: 1.05rem;
+        letter-spacing: 0.04em;
+      }
+      .key .n {
+        display: block;
+        font-family: "Noto Sans SC", sans-serif;
+        font-size: 0.68rem;
+        color: var(--dim);
+        margin-top: 2px;
+      }
+      .key.teach {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px rgba(94, 196, 192, 0.35);
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .moves {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.8rem;
+        color: var(--dim);
+        min-height: 1.2em;
+        letter-spacing: 0.04em;
+      }
+      .btns {
+        display: flex;
+        gap: 8px;
+      }
+      .btn {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--dim);
+        border-radius: 8px;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-family: "Noto Sans SC", sans-serif;
+        font-size: 0.82rem;
+      }
+      .btn:hover {
+        color: var(--ink);
+        border-color: #3d465c;
+      }
+      .win {
+        display: none;
+        margin-top: 12px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: rgba(125, 207, 138, 0.12);
+        border: 1px solid rgba(125, 207, 138, 0.4);
+        color: var(--ok);
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .win.show {
+        display: flex;
+      }
+      .win button {
+        appearance: none;
+        border: none;
+        background: var(--ok);
+        color: #0e1a12;
+        font-weight: 700;
+        border-radius: 8px;
+        padding: 8px 14px;
+        cursor: pointer;
+        font-family: "Noto Sans SC", sans-serif;
+      }
+      .hint {
+        margin-top: 10px;
+        font-size: 0.78rem;
+        color: var(--dim);
+        font-family: "IBM Plex Mono", monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="top">
+        <div class="brand">SHIFT</div>
+        <div class="meta" id="levelMeta">1 / 20</div>
+      </div>
+      <div class="blurb">
+        <div class="title" id="levelTitle">反相</div>
+        <div class="text" id="levelBlurb">按 I：所有格 0↔1。</div>
+      </div>
+      <div class="stage">
+        <div class="board-wrap">
+          <canvas id="board" width="360" height="360"></canvas>
+        </div>
+        <div class="goal-wrap">
+          <div class="goal-label">目标</div>
+          <canvas id="goal" width="120" height="120"></canvas>
+        </div>
+      </div>
+      <div class="keys" id="keys"></div>
+      <div class="bar">
+        <div class="moves" id="moves">步数 0 · 标准 —</div>
+        <div class="btns">
+          <button class="btn" id="undoBtn" type="button">撤销 Z</button>
+          <button class="btn" id="resetBtn" type="button">重置 R</button>
+          <button class="btn" id="hintBtn" type="button">提示 ?</button>
+        </div>
+      </div>
+      <div class="hint" id="hintLine"></div>
+      <div class="win" id="winBanner">
+        <span id="winText">对齐了。</span>
+        <button type="button" id="nextBtn">下一关</button>
+      </div>
+    </div>
+    <script src="engine.js"></script>
+    <script src="levels.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

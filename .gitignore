@@ -1,0 +1,20 @@
+# Abandoned prototypes (OS-locked locally; do not track)
+/prototype/
+/platform/
+/flux/
+/polar/
+/stroke/
+/_trash_*/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+.idea/
+.vscode/
+*.log
+
+# Env / secrets
+.env
+.env.*
