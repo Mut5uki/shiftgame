@@ -1,0 +1,5 @@
+bed.mp3
+  Source: “JRPG Piano” by Joth
+  https://opengameart.org/content/jrpg-piano
+  License: CC0 1.0 (public domain)
+  Soft piano loop for SHIFT.

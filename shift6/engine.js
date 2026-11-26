@@ -1,6 +1,8 @@
 /**
- * SHIFT-6 transform engine
- * Board: n x n, values 0|1, row-major string key for hashing
+ * SHIFT engine
+ * Verbs: S slide, H hit/drop, I invert, F flip-LR, T turn-CW
+ * Shift synthesis: ⇧ A B => A ∘ B ∘ A⁻¹
+ * H formal inverse = rise (pack up); true drop is not invertible.
  */
 
 function cloneBoard(b) {
@@ -15,83 +17,136 @@ function boardsEqual(a, b) {
   return boardKey(a) === boardKey(b);
 }
 
-/** S: each row cyclic shift left by 1 */
 function opS(b) {
+  return b.map((row) => row.slice(1).concat(row[0]));
+}
+function opSInv(b) {
+  return b.map((row) => [row[row.length - 1]].concat(row.slice(0, -1)));
+}
+
+/** H · Drop: solids fall down per column. */
+function opH(b) {
   const n = b.length;
-  const o = cloneBoard(b);
-  for (let y = 0; y < n; y++) {
-    const row = o[y];
-    o[y] = row.slice(1).concat(row[0]);
+  const o = Array.from({ length: n }, () => Array(n).fill(0));
+  for (let x = 0; x < n; x++) {
+    const solids = [];
+    for (let y = 0; y < n; y++) if (b[y][x]) solids.push(1);
+    const start = n - solids.length;
+    for (let i = 0; i < solids.length; i++) o[start + i][x] = 1;
+  }
+  return o;
+}
+/** Formal inverse for synthesis: solids rise to top. */
+function opHInv(b) {
+  const n = b.length;
+  const o = Array.from({ length: n }, () => Array(n).fill(0));
+  for (let x = 0; x < n; x++) {
+    const solids = [];
+    for (let y = 0; y < n; y++) if (b[y][x]) solids.push(1);
+    for (let i = 0; i < solids.length; i++) o[i][x] = 1;
   }
   return o;
 }
 
-/** H: reverse each row */
-function opH(b) {
-  return b.map((row) => row.slice().reverse());
-}
-
-/** I: invert */
 function opI(b) {
   return b.map((row) => row.map((v) => v ^ 1));
 }
 
-/** F: reverse each column = reverse row order */
+/** F · Flip: left-right mirror. */
 function opF(b) {
-  return b.slice().reverse();
+  return b.map((row) => row.slice().reverse());
 }
 
-/** T: rotate 90 CW */
 function opT(b) {
   const n = b.length;
   const o = Array.from({ length: n }, () => Array(n).fill(0));
   for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      o[x][n - 1 - y] = b[y][x];
-    }
+    for (let x = 0; x < n; x++) o[x][n - 1 - y] = b[y][x];
+  }
+  return o;
+}
+function opTInv(b) {
+  const n = b.length;
+  const o = Array.from({ length: n }, () => Array(n).fill(0));
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) o[n - 1 - x][y] = b[y][x];
   }
   return o;
 }
 
-/** Shift: each column cyclic shift up by 1 */
-function opShift(b) {
-  const n = b.length;
-  const o = cloneBoard(b);
-  const first = o[0].slice();
-  for (let y = 0; y < n - 1; y++) o[y] = o[y + 1].slice();
-  o[n - 1] = first;
-  return o;
-}
+const LETTERS = ["S", "H", "I", "F", "T"];
 
 const OPS = {
-  S: { fn: opS, name: "S · 行左移", hint: "每一行循环向左移一格" },
-  H: { fn: opH, name: "H · 水平翻", hint: "整盘左右镜像" },
-  I: { fn: opI, name: "I · 反相", hint: "所有格 0↔1" },
-  F: { fn: opF, name: "F · 竖直翻", hint: "整盘上下镜像" },
-  T: { fn: opT, name: "T · 旋转", hint: "顺时针转 90°" },
-  Shift: { fn: opShift, name: "⇧ · 列上移", hint: "每一列循环向上移一格" },
+  S: { fn: opS, inv: opSInv, name: "S · 行滑", hint: "每一行循环向左" },
+  H: { fn: opH, inv: opHInv, name: "H · Drop", hint: "落：每列实格沉底" },
+  I: { fn: opI, inv: opI, name: "I · 反相", hint: "所有格 0↔1" },
+  F: { fn: opF, inv: opF, name: "F · 左右翻", hint: "左右镜像" },
+  T: { fn: opT, inv: opTInv, name: "T · 顺转", hint: "顺时针 90°" },
 };
 
-const OP_ORDER = ["S", "H", "I", "F", "T", "Shift"];
+const OP_BASE = LETTERS.slice();
 
 function applyOp(b, op) {
+  if (String(op).includes(":")) {
+    const [a, bLetter] = op.split(":");
+    return synthesize(b, a, bLetter);
+  }
   return OPS[op].fn(b);
 }
 
-/** BFS shortest sequence from start to goal */
-function solve(start, goal, maxDepth = 10) {
+function applyInv(b, letter) {
+  return OPS[letter].inv(b);
+}
+
+/** A ∘ B ∘ A⁻¹ */
+function synthesize(board, a, b) {
+  return OPS[a].fn(OPS[b].fn(applyInv(board, a)));
+}
+
+function synthId(a, b) {
+  return a + ":" + b;
+}
+
+function glyphStroke(stroke) {
+  if (String(stroke).includes(":")) {
+    const [a, b] = stroke.split(":");
+    return "⇧" + a + b;
+  }
+  return stroke;
+}
+
+function applyWord(b, word) {
+  let cur = b;
+  for (const s of word) cur = applyOp(cur, s);
+  return cur;
+}
+
+function allStrokes(ops = OP_BASE, includeSynth = true) {
+  const out = ops.slice();
+  if (includeSynth) {
+    for (const a of ops) for (const b of ops) out.push(synthId(a, b));
+  }
+  return out;
+}
+
+function allWords(maxCombo = 1, ops = OP_BASE, includeSynth = true) {
+  return allStrokes(ops, includeSynth).map((s) => [s]);
+}
+
+function solve(start, goal, maxDepth = 8, ops = OP_BASE, maxCombo = 1, includeSynth = true) {
   if (boardsEqual(start, goal)) return [];
+  const words = allWords(maxCombo, ops, includeSynth);
   const q = [{ b: start, moves: [] }];
   const seen = new Set([boardKey(start)]);
   let qi = 0;
   while (qi < q.length) {
     const { b, moves } = q[qi++];
     if (moves.length >= maxDepth) continue;
-    for (const op of OP_ORDER) {
-      const nb = applyOp(b, op);
+    for (const w of words) {
+      const nb = applyWord(b, w);
       const k = boardKey(nb);
       if (seen.has(k)) continue;
-      const nm = moves.concat(op);
+      const nm = moves.concat([w]);
       if (boardsEqual(nb, goal)) return nm;
       seen.add(k);
       q.push({ b: nb, moves: nm });
@@ -100,16 +155,16 @@ function solve(start, goal, maxDepth = 10) {
   return null;
 }
 
-/** Generate a level by applying random ops to a goal pattern */
-function scramble(goal, steps, rng = Math.random) {
-  let b = cloneBoard(goal);
-  const moves = [];
-  for (let i = 0; i < steps; i++) {
-    const op = OP_ORDER[(rng() * OP_ORDER.length) | 0];
-    b = applyOp(b, op);
-    moves.push(op);
-  }
-  return { start: b, scramble: moves };
+function solveExact(start, goal, len, ops = OP_BASE, maxCombo = 1, includeSynth = true) {
+  const sol = solve(start, goal, len, ops, maxCombo, includeSynth);
+  return sol && sol.length === len ? sol : null;
+}
+
+function glyphWord(word) {
+  if (!Array.isArray(word)) return glyphStroke(word);
+  return word
+    .map((w) => glyphStroke(Array.isArray(w) ? w[0] : w))
+    .join("");
 }
 
 if (typeof window !== "undefined") {
@@ -118,10 +173,20 @@ if (typeof window !== "undefined") {
     boardKey,
     boardsEqual,
     applyOp,
+    applyWord,
+    applyInv,
+    synthesize,
+    synthId,
     solve,
-    scramble,
+    solveExact,
     OPS,
-    OP_ORDER,
+    OP_BASE,
+    OP_ORDER: OP_BASE,
+    LETTERS,
+    allStrokes,
+    allWords,
+    glyphWord,
+    glyphStroke,
   };
 }
 
@@ -131,15 +196,24 @@ if (typeof module !== "undefined") {
     boardKey,
     boardsEqual,
     applyOp,
+    applyWord,
+    applyInv,
+    synthesize,
+    synthId,
     solve,
-    scramble,
+    solveExact,
     OPS,
-    OP_ORDER,
+    OP_BASE,
+    OP_ORDER: OP_BASE,
+    LETTERS,
+    allStrokes,
+    allWords,
+    glyphWord,
+    glyphStroke,
     opS,
     opH,
     opI,
     opF,
     opT,
-    opShift,
   };
 }

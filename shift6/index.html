@@ -3,27 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SHIFT · 六键</title>
+    <title>SHIFT · 归位</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Noto+Sans+SC:wght@500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@450;500&family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&display=swap"
       rel="stylesheet"
     />
     <style>
       :root {
-        --bg0: #12151a;
-        --bg1: #1a1f28;
-        --ink: #e8ecf2;
-        --dim: #8a93a3;
-        --line: #2a3140;
-        --cell0: #1e2430;
-        --cell1: #f0c14b;
-        --cell1-edge: #d4a62e;
-        --ghost: rgba(240, 193, 75, 0.22);
-        --ok: #7dcf8a;
-        --accent: #5ec4c0;
-        --key: #252b38;
-        --key-hi: #323a4c;
-        --flash: #fff6d6;
+        --bg0: #0c0f12;
+        --bg1: #141a20;
+        --panel: #1a222b;
+        --panel2: #222b35;
+        --paper: #e9eef2;
+        --ink: #e8eef3;
+        --ink-deep: #0e1318;
+        --mute: #8b98a6;
+        --line: #2c3641;
+        --mark: #6fb3a4;
+        --mark-deep: #4d8f82;
+        --mark-soft: rgba(111, 179, 164, 0.16);
+        --sand: #c4a46a;
+        --sand-soft: rgba(196, 164, 106, 0.16);
+        --tray: #f2eee6;
+        --tray-edge: #c9c0b2;
+        --cell0: #d9d2c6;
+        --cell1: #1c252e;
+        --ghost: rgba(111, 179, 164, 0.28);
+        --console: #171e26;
+        --console-edge: #2a3440;
+        --key: #232c36;
+        --key-top: #2a3440;
+        --ok: #6fb3a4;
+        --font-brand: "DM Sans", "PingFang SC", sans-serif;
+        --font-display: "DM Sans", "PingFang SC", sans-serif;
+        --font-ui: "DM Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+        --font-mono: "DM Mono", ui-monospace, monospace;
       }
       * {
         box-sizing: border-box;
@@ -31,164 +47,367 @@
       html,
       body {
         margin: 0;
-        min-height: 100%;
-        background:
-          radial-gradient(ellipse 80% 50% at 50% -10%, #243044 0%, transparent 55%),
-          var(--bg0);
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
         color: var(--ink);
-        font-family: "Noto Sans SC", system-ui, sans-serif;
+        font-family: var(--font-ui);
+        background: var(--bg0);
+        overflow: hidden;
       }
       body {
-        display: grid;
-        place-items: center;
-        padding: 18px 14px 28px;
+        background: var(--bg0);
       }
+
       .shell {
-        width: min(640px, 100%);
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 680px;
+        height: 100dvh;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        padding:
+          max(18px, env(safe-area-inset-top))
+          max(22px, env(safe-area-inset-right))
+          max(16px, env(safe-area-inset-bottom))
+          max(22px, env(safe-area-inset-left));
       }
+
+      /* —— top: brand as running head —— */
       .top {
         display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 10px;
-      }
-      .brand {
-        font-family: "IBM Plex Mono", monospace;
-        font-weight: 700;
-        letter-spacing: 0.22em;
-        font-size: 0.95rem;
-        color: var(--accent);
-      }
-      .meta {
-        font-family: "IBM Plex Mono", monospace;
-        font-size: 0.78rem;
-        color: var(--dim);
-      }
-      .blurb {
-        background: var(--bg1);
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        padding: 12px 14px;
-        margin-bottom: 14px;
-        min-height: 3.2em;
-      }
-      .blurb .title {
-        font-weight: 700;
-        margin-bottom: 4px;
-      }
-      .blurb .text {
-        color: var(--dim);
-        font-size: 0.9rem;
-        line-height: 1.45;
-      }
-      .stage {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 16px;
         align-items: center;
-        margin-bottom: 16px;
+        justify-content: space-between;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 18px;
+        flex-shrink: 0;
       }
-      @media (max-width: 520px) {
-        .stage {
-          grid-template-columns: 1fr;
-          justify-items: center;
-        }
-        .goal-wrap {
-          order: -1;
-        }
+      .wordmark {
+        display: inline-flex;
+        align-items: stretch;
+        gap: 4px;
+        line-height: 1;
+        user-select: none;
       }
+      .wordmark .ch {
+        display: grid;
+        place-items: center;
+        font-family: var(--font-brand);
+        font-weight: 700;
+        letter-spacing: 0;
+        background: var(--key);
+        color: var(--ink);
+        border: 1px solid var(--console-edge);
+        border-radius: 8px;
+      }
+      .wordmark .ch.shift {
+        background: var(--mark);
+        border-color: var(--mark);
+        color: var(--ink-deep);
+      }
+      .wordmark .ch.shift svg {
+        display: block;
+        width: 42%;
+        height: auto;
+      }
+      .brand.wordmark .ch {
+        width: 26px;
+        height: 26px;
+        font-size: 0.72rem;
+        border-radius: 6px;
+      }
+      .brand.wordmark {
+        gap: 3px;
+      }
+      .brand.wordmark .ch.shift svg {
+        width: 38%;
+      }
+      .top-actions {
+        display: flex;
+        gap: 4px;
+      }
+      .icon-btn {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--mute);
+        width: 34px;
+        height: 28px;
+        cursor: pointer;
+        font-family: var(--font-display);
+        font-size: 1rem;
+        border-radius: 0;
+      }
+      .icon-btn:hover {
+        color: var(--ink);
+      }
+
+      .story {
+        display: none;
+      }
+
+      .stage {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        min-height: 0;
+        margin: 4px 0 16px;
+      }
+      .boards {
+        display: flex;
+        align-items: flex-end;
+        gap: 26px;
+        animation: rise-in 0.45s ease both;
+      }
+      .next-tri {
+        appearance: none;
+        flex: 0 0 auto;
+        width: 52px;
+        height: 52px;
+        border: 1px solid var(--mark);
+        border-radius: 50%;
+        background: var(--mark-soft);
+        color: var(--mark);
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-6px) scale(0.92);
+        transition:
+          opacity 0.28s ease,
+          transform 0.28s ease,
+          background 0.15s ease,
+          color 0.15s ease;
+      }
+      .next-tri.show {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateX(0) scale(1);
+        animation: nudge 1.8s ease-in-out infinite;
+      }
+      .next-tri:hover {
+        background: var(--mark);
+        color: var(--ink-deep);
+        animation: none;
+      }
+      .next-tri:active {
+        transform: scale(0.94);
+      }
+      .next-tri svg {
+        width: 18px;
+        height: 18px;
+        margin-left: 2px;
+        display: block;
+      }
+
+      /* board = lit sheet on dark desk */
       .board-wrap {
         position: relative;
-        justify-self: center;
+        padding: 18px;
+        background: var(--tray);
+        border: 1px solid var(--tray-edge);
+        border-radius: 18px 18px 22px 22px;
+        box-shadow: 0 16px 32px rgba(0, 0, 0, 0.35);
       }
-      canvas#board {
-        display: block;
-        border-radius: 10px;
-        background: var(--bg1);
-        border: 1px solid var(--line);
-        image-rendering: pixelated;
+      .board-wrap.shake {
+        animation: shake 0.42s ease;
       }
-      .goal-wrap {
-        text-align: center;
+      .board-wrap.flash::before {
+        content: "";
+        position: absolute;
+        inset: 18px;
+        background: rgba(255, 255, 255, 0.55);
+        border-radius: 4px;
+        animation: flash 0.28s ease forwards;
+        pointer-events: none;
+        z-index: 2;
       }
-      .goal-label {
-        font-family: "IBM Plex Mono", monospace;
-        font-size: 0.7rem;
-        letter-spacing: 0.12em;
-        color: var(--dim);
-        margin-bottom: 6px;
+      .board-wrap.ok {
+        outline: 2px solid var(--mark);
+        outline-offset: 3px;
+        animation: settle 0.45s ease both;
       }
+
+      canvas#board,
       canvas#goal {
         display: block;
-        margin: 0 auto;
-        border-radius: 8px;
-        background: var(--bg1);
-        border: 1px dashed var(--line);
         image-rendering: pixelated;
+        background: transparent;
+      }
+
+      .goal-side {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding-bottom: 10px;
+      }
+      .goal-side .lbl {
+        font-family: var(--font-display);
+        font-size: 0.78rem;
+        letter-spacing: 0.28em;
+        color: var(--mark);
+        text-indent: 0.28em;
+      }
+      .goal-frame {
+        padding: 8px;
+        background: rgba(26, 34, 43, 0.9);
+        border: 1px solid var(--mark);
+        border-radius: 12px;
+        box-shadow: inset 0 0 0 1px rgba(111, 179, 164, 0.2);
+      }
+
+      .play-foot {
+        flex-shrink: 0;
+        width: 100%;
+        max-width: 560px;
+        margin: 0 auto;
+      }
+
+      .staff {
+        margin: 0 0 14px;
+        padding: 4px 0;
+      }
+      .pass {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        min-height: 44px;
+      }
+      .pending {
+        text-align: center;
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        letter-spacing: 0.06em;
+        color: var(--sand);
+        min-height: 1.1em;
+        margin-bottom: 10px;
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+      .pending.show {
+        opacity: 1;
+      }
+      .slot {
+        position: relative;
+        z-index: 1;
+        min-width: 46px;
+        height: 44px;
+        padding: 0 6px;
+        display: grid;
+        place-items: center;
+        font-family: var(--font-mono);
+        font-size: 0.92rem;
+        color: transparent;
+        background: var(--panel);
+        border: 1px solid transparent;
+        border-radius: 8px;
+      }
+      .slot.filled {
+        color: var(--ink);
+        border-color: var(--console-edge);
+        background: var(--panel2);
+        animation: slot-in 0.22s ease both;
+      }
+      .slot.active {
+        color: var(--mark);
+        border-color: var(--mark);
+        background: rgba(111, 179, 164, 0.1);
+      }
+      .slot.bad {
+        color: #e08a7a;
+        border-color: #e08a7a;
+        animation: shake 0.42s ease;
+      }
+      .pass.over .slot.filled {
+        border-color: #3d4a58;
+        color: var(--mute);
+      }
+
+      /* keys = one piano console */
+      .console {
+        background: var(--console);
+        border: 1px solid var(--console-edge);
+        border-radius: 16px;
+        padding: 8px;
+        margin-bottom: 12px;
+        animation: rise-in 0.5s ease 0.06s both;
       }
       .keys {
         display: grid;
         grid-template-columns: repeat(6, 1fr);
-        gap: 8px;
-        margin-bottom: 12px;
-      }
-      @media (max-width: 520px) {
-        .keys {
-          grid-template-columns: repeat(3, 1fr);
-        }
+        gap: 4px;
       }
       .key {
         appearance: none;
-        border: 1px solid var(--line);
+        border: 1px solid var(--console-edge);
         background: var(--key);
         color: var(--ink);
         border-radius: 10px;
-        padding: 10px 6px 8px;
+        padding: 12px 2px 10px;
         cursor: pointer;
-        font-family: "IBM Plex Mono", monospace;
-        transition: background 0.12s, border-color 0.12s, transform 0.08s;
+        transition: transform 0.08s, background 0.12s, color 0.12s, border-color 0.12s;
+        font-family: var(--font-ui);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        min-height: 74px;
       }
       .key:hover {
-        background: var(--key-hi);
-        border-color: #3d465c;
+        border-color: #3d4a58;
+        background: var(--key-top);
       }
       .key:active,
       .key.pressed {
         transform: translateY(1px);
-        background: #3a4256;
-        border-color: var(--accent);
+        background: #1b232c;
+      }
+      .key.mod {
+        background: var(--panel2);
+        color: var(--mute);
+      }
+      .key.mod .k {
+        color: rgba(232, 238, 243, 0.4);
+      }
+      .key.mod.armed,
+      .keys.armed .key.mod {
+        background: var(--sand);
+        border-color: var(--sand);
+        color: #1a140c;
+      }
+      .keys.armed .key[data-letter] {
+        color: var(--sand);
+        border-color: rgba(196, 164, 106, 0.45);
+      }
+      .key .ico {
+        width: 26px;
+        height: 26px;
+        display: block;
       }
       .key .k {
-        display: block;
-        font-weight: 700;
-        font-size: 1.05rem;
-        letter-spacing: 0.04em;
-      }
-      .key .n {
-        display: block;
-        font-family: "Noto Sans SC", sans-serif;
+        font-family: var(--font-mono);
         font-size: 0.68rem;
-        color: var(--dim);
-        margin-top: 2px;
+        letter-spacing: 0.06em;
+        color: var(--mute);
       }
-      .key.teach {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 1px rgba(94, 196, 192, 0.35);
+      .key.mod.armed .k,
+      .keys.armed .key .k {
+        color: inherit;
       }
+
       .bar {
         display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
+        justify-content: flex-end;
         align-items: center;
-        justify-content: space-between;
-      }
-      .moves {
-        font-family: "IBM Plex Mono", monospace;
-        font-size: 0.8rem;
-        color: var(--dim);
-        min-height: 1.2em;
-        letter-spacing: 0.04em;
+        gap: 12px;
+        padding: 2px 0 0;
       }
       .btns {
         display: flex;
@@ -196,89 +415,496 @@
       }
       .btn {
         appearance: none;
-        border: 1px solid var(--line);
-        background: transparent;
-        color: var(--dim);
-        border-radius: 8px;
-        padding: 8px 12px;
+        border: 1px solid var(--console-edge);
+        background: var(--key);
+        color: var(--ink);
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        border-radius: 10px;
         cursor: pointer;
-        font-family: "Noto Sans SC", sans-serif;
-        font-size: 0.82rem;
+        display: grid;
+        place-items: center;
+      }
+      .btn svg {
+        width: 20px;
+        height: 20px;
+        display: block;
       }
       .btn:hover {
-        color: var(--ink);
-        border-color: #3d465c;
+        border-color: #3d4a58;
+        background: var(--key-top);
       }
-      .win {
-        display: none;
-        margin-top: 12px;
-        padding: 12px 14px;
-        border-radius: 12px;
-        background: rgba(125, 207, 138, 0.12);
-        border: 1px solid rgba(125, 207, 138, 0.4);
-        color: var(--ok);
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-      }
-      .win.show {
-        display: flex;
-      }
-      .win button {
-        appearance: none;
-        border: none;
-        background: var(--ok);
-        color: #0e1a12;
-        font-weight: 700;
-        border-radius: 8px;
-        padding: 8px 14px;
-        cursor: pointer;
-        font-family: "Noto Sans SC", sans-serif;
+      .btn:active {
+        background: #1b232c;
       }
       .hint {
-        margin-top: 10px;
+        margin-top: 8px;
+        text-align: center;
         font-size: 0.78rem;
-        color: var(--dim);
-        font-family: "IBM Plex Mono", monospace;
+        color: var(--mute);
+        min-height: 1.2em;
+      }
+
+      @media (max-width: 480px) {
+        .keys {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .boards {
+          flex-direction: column;
+          align-items: center;
+        }
+        .console {
+          border-radius: 14px;
+        }
+      }
+
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20% {
+          transform: translateX(-5px);
+        }
+        40% {
+          transform: translateX(5px);
+        }
+        60% {
+          transform: translateX(-3px);
+        }
+        80% {
+          transform: translateX(3px);
+        }
+      }
+      @keyframes flash {
+        to {
+          opacity: 0;
+        }
+      }
+      @keyframes rise-in {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes slot-in {
+        from {
+          transform: translateY(4px);
+          opacity: 0.35;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+      @keyframes settle {
+        0% {
+          transform: scale(1);
+        }
+        45% {
+          transform: scale(1.02);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      @keyframes nudge {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        50% {
+          transform: translateX(4px);
+        }
+      }
+      @keyframes key-nudge {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(3px);
+        }
+      }
+
+      /* —— cover —— */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--bg0);
+      }
+      .overlay.hidden {
+        display: none !important;
+        pointer-events: none;
+      }
+      .cover {
+        width: min(480px, 100%);
+        text-align: center;
+      }
+      .cover .wordmark {
+        margin: 0 auto;
+        gap: 8px;
+      }
+      .cover .wordmark .ch {
+        width: clamp(44px, 11vw, 62px);
+        height: clamp(44px, 11vw, 62px);
+        font-size: clamp(1.15rem, 3.6vw, 1.65rem);
+        border-radius: 12px;
+      }
+      .cover .wordmark .ch.shift {
+        animation:
+          rise-in 0.45s ease 0.2s both,
+          key-nudge 2.4s ease-in-out 0.8s infinite;
+      }
+      .cover .tag {
+        margin: 22px 0 0;
+        font-family: var(--font-ui);
+        font-size: 0.95rem;
+        font-weight: 600;
+        letter-spacing: 0.42em;
+        color: var(--mute);
+        text-indent: 0.42em;
+      }
+      .cover .rule {
+        width: 56px;
+        height: 1px;
+        margin: 28px auto 32px;
+        background: var(--mark);
+        opacity: 0.7;
+      }
+      .cover-actions {
+        display: flex;
+        gap: 14px;
+        justify-content: center;
+        align-items: center;
+      }
+      .cover button#startBtn {
+        appearance: none;
+        border: 0;
+        background: var(--mark);
+        color: var(--ink-deep);
+        font-family: var(--font-display);
+        font-weight: 700;
+        letter-spacing: 0.28em;
+        padding: 14px 34px 14px 40px;
+        cursor: pointer;
+        border-radius: 999px;
+      }
+      .cover button#startBtn:hover {
+        background: #82c7b8;
+      }
+      .cover .ghost {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--mute);
+        font-family: var(--font-display);
+        font-size: 1.1rem;
+        padding: 10px 12px;
+        cursor: pointer;
+      }
+      .cover .ghost:hover {
+        color: var(--ink);
+      }
+
+      .help-card {
+        position: fixed;
+        inset: 0;
+        z-index: 25;
+        display: none;
+        place-items: center;
+        background: rgba(8, 11, 14, 0.72);
+        padding: 24px;
+        backdrop-filter: blur(8px);
+      }
+      .help-card.show {
+        display: grid;
+      }
+      .help-card .box {
+        width: min(400px, 100%);
+        background: var(--panel);
+        border: 1px solid var(--console-edge);
+        border-radius: 20px;
+        padding: 26px 22px 20px;
+        animation: rise-in 0.35s ease both;
+      }
+      .help-card h2 {
+        font-family: var(--font-display);
+        font-size: 1.15rem;
+        letter-spacing: 0.2em;
+        margin: 0 0 18px;
+        text-align: center;
+        text-indent: 0.2em;
+      }
+      .help-list {
+        display: grid;
+        gap: 10px;
+        margin: 0 0 16px;
+      }
+      .help-row {
+        display: grid;
+        grid-template-columns: 48px 28px 1fr;
+        align-items: center;
+        gap: 10px;
+      }
+      .help-row .pill {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: var(--key);
+        border: 1px solid var(--console-edge);
+        color: var(--ink);
+      }
+      .help-row .pill .ico {
+        width: 24px;
+        height: 24px;
+      }
+      .help-row .letter {
+        font-family: var(--font-mono);
+        color: var(--mute);
+        font-size: 0.85rem;
+      }
+      .help-row .desc {
+        font-size: 0.9rem;
+        line-height: 1.35;
+      }
+      .help-foot {
+        text-align: center;
+        font-size: 0.75rem;
+        color: var(--mute);
+        margin: 0 0 14px;
+        line-height: 1.5;
+      }
+      .help-card button {
+        appearance: none;
+        display: block;
+        margin: 0 auto;
+        border: 0;
+        background: var(--mark);
+        color: var(--ink-deep);
+        padding: 11px 22px;
+        cursor: pointer;
+        font-family: var(--font-display);
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        border-radius: 999px;
+      }
+      .help-card button:hover {
+        background: #82c7b8;
+      }
+      .cover .wordmark,
+      .cover .tag,
+      .cover .rule,
+      .cover-actions {
+        animation: rise-in 0.55s ease both;
+      }
+      .cover .wordmark .ch:nth-child(1) {
+        animation: rise-in 0.45s ease both;
+      }
+      .cover .wordmark .ch:nth-child(2) {
+        animation: rise-in 0.45s ease 0.04s both;
+      }
+      .cover .wordmark .ch:nth-child(3) {
+        animation: rise-in 0.45s ease 0.08s both;
+      }
+      .cover .wordmark .ch:nth-child(4) {
+        animation: rise-in 0.45s ease 0.12s both;
+      }
+      .cover .wordmark .ch:nth-child(5) {
+        animation: rise-in 0.45s ease 0.16s both;
+      }
+      .cover .wordmark .ch:nth-child(6) {
+        animation: rise-in 0.45s ease 0.2s both;
+      }
+      .cover .tag {
+        animation-delay: 0.2s;
+      }
+      .cover .rule {
+        animation-delay: 0.26s;
+      }
+      .cover-actions {
+        animation-delay: 0.32s;
       }
     </style>
   </head>
   <body>
-    <div class="shell">
-      <div class="top">
-        <div class="brand">SHIFT</div>
-        <div class="meta" id="levelMeta">1 / 20</div>
-      </div>
-      <div class="blurb">
-        <div class="title" id="levelTitle">反相</div>
-        <div class="text" id="levelBlurb">按 I：所有格 0↔1。</div>
-      </div>
-      <div class="stage">
-        <div class="board-wrap">
-          <canvas id="board" width="360" height="360"></canvas>
+    <div class="overlay" id="cover">
+      <div class="cover">
+        <h1 class="wordmark" aria-label="SHIFT">
+          <span class="ch">S</span>
+          <span class="ch">H</span>
+          <span class="ch">I</span>
+          <span class="ch">F</span>
+          <span class="ch">T</span>
+          <span class="ch shift" title="借向">
+            <svg viewBox="0 0 24 32" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M12 3.2L21.2 16.2h-5.1V28.5H7.9V16.2H2.8L12 3.2z"
+              />
+            </svg>
+          </span>
+        </h1>
+        <p class="tag">归位</p>
+        <div class="rule" aria-hidden="true"></div>
+        <div class="cover-actions">
+          <button type="button" id="startBtn">开始</button>
+          <button type="button" class="ghost" id="coverHelpBtn" title="说明">?</button>
         </div>
-        <div class="goal-wrap">
-          <div class="goal-label">目标</div>
-          <canvas id="goal" width="120" height="120"></canvas>
-        </div>
-      </div>
-      <div class="keys" id="keys"></div>
-      <div class="bar">
-        <div class="moves" id="moves">步数 0 · 标准 —</div>
-        <div class="btns">
-          <button class="btn" id="undoBtn" type="button">撤销 Z</button>
-          <button class="btn" id="resetBtn" type="button">重置 R</button>
-          <button class="btn" id="hintBtn" type="button">提示 ?</button>
-        </div>
-      </div>
-      <div class="hint" id="hintLine"></div>
-      <div class="win" id="winBanner">
-        <span id="winText">对齐了。</span>
-        <button type="button" id="nextBtn">下一关</button>
       </div>
     </div>
+
+    <div class="help-card" id="helpCard" aria-hidden="true">
+      <div class="box">
+        <h2>操作</h2>
+        <div class="help-list">
+          <div class="help-row">
+            <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 8h16M6 16h16M6 24h16"/><path fill="currentColor" d="M4 8l4-3v6zm0 8l4-3v6zm0 8l4-3v6z"/></svg></div>
+            <span class="letter">S</span>
+            <span class="desc">每一行向左滑一格</span>
+          </div>
+          <div class="help-row">
+            <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M8 6v14M16 4v16M24 6v14"/><path fill="currentColor" d="M8 24l-3-4h6zm8 2l-3-4h6zm8-2l-3-4h6z"/></svg></div>
+            <span class="letter">H</span>
+            <span class="desc">Drop：实格沉底</span>
+          </div>
+          <div class="help-row">
+            <div class="pill"><svg class="ico" viewBox="0 0 32 32"><rect x="5" y="5" width="10" height="10" fill="currentColor"/><rect x="17" y="17" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M18 8h5v5M14 24h-5v-5"/></svg></div>
+            <span class="letter">I</span>
+            <span class="desc">亮灭对调</span>
+          </div>
+          <div class="help-row">
+            <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3" d="M16 4v24"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M13 10H7l3-3M7 10l3 3M19 22h6l-3-3M25 22l-3 3"/></svg></div>
+            <span class="letter">F</span>
+            <span class="desc">左右镜像</span>
+          </div>
+          <div class="help-row">
+            <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M8 14a8 8 0 1 1 2.3 5.7"/><path fill="currentColor" d="M24 8l1 7-7-1z"/></svg></div>
+            <span class="letter">T</span>
+            <span class="desc">顺时针转 90°</span>
+          </div>
+          <div class="help-row">
+            <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M10 12a6 6 0 1 1 1.8 4.2"/><path fill="currentColor" d="M22 8l.8 5.2-5.2-.8z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M11 22v-5M11 22h5"/></svg></div>
+            <span class="letter">⇧</span>
+            <span class="desc">借向：先选 A，再选 B</span>
+          </div>
+        </div>
+        <p class="help-foot">槽位个数即最短步数；可继续多按推演，但超出不能过关。<br />撤销可退回。归位后点 ▶。⇧ 借向 · ?</p>
+        <button type="button" id="helpClose">关闭</button>
+      </div>
+    </div>
+
+    <div class="shell">
+      <div class="top">
+        <div class="brand wordmark" aria-label="SHIFT">
+          <span class="ch">S</span>
+          <span class="ch">H</span>
+          <span class="ch">I</span>
+          <span class="ch">F</span>
+          <span class="ch">T</span>
+          <span class="ch shift">
+            <svg viewBox="0 0 24 32" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M12 3.2L21.2 16.2h-5.1V28.5H7.9V16.2H2.8L12 3.2z"
+              />
+            </svg>
+          </span>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="helpBtn" type="button" title="说明 (?)">?</button>
+          <button class="icon-btn" id="muteBtn" type="button" title="静音">♪</button>
+        </div>
+      </div>
+
+      <p class="story" id="storyLine"></p>
+
+      <div class="stage">
+        <div class="boards" id="boards">
+          <div class="board-wrap" id="boardWrap">
+            <canvas id="board" width="300" height="300"></canvas>
+          </div>
+          <div class="goal-side">
+            <div class="lbl">目标</div>
+            <div class="goal-frame">
+              <canvas id="goal" width="96" height="96"></canvas>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="next-tri" id="nextBtn" aria-label="下一关" title="下一关">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M8 4.5v15l12-7.5z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="play-foot">
+        <div class="staff">
+          <div class="pass" id="passSlots" aria-label="手法"></div>
+        </div>
+        <div class="pending" id="pendingWord" aria-live="polite"></div>
+        <div class="console">
+          <div class="keys" id="keys"></div>
+        </div>
+
+        <div class="bar">
+          <div class="btns">
+            <button class="btn" id="undoBtn" type="button" title="撤销" aria-label="撤销">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M9 8H5V4M5 8c2.2-3 5.4-5 9-5a9 9 0 1 1-6.7 15"
+                />
+              </svg>
+            </button>
+            <button class="btn" id="resetBtn" type="button" title="重来" aria-label="重来">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5"
+                />
+              </svg>
+            </button>
+            <button class="btn" id="hintBtn" type="button" title="提示" aria-label="提示">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M9 18h6M10 21h4M8 14.5c-1.7-1.2-3-3-3-5.3A7 7 0 0 1 12 2a7 7 0 0 1 7 7.2c0 2.3-1.3 4.1-3 5.3H8z"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="hint" id="hintLine"></div>
+      </div>
+    </div>
+
     <script src="engine.js"></script>
     <script src="levels.js"></script>
+    <script src="audio.js"></script>
     <script src="game.js"></script>
   </body>
 </html>

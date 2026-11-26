@@ -1,27 +1,30 @@
 # SHIFT
 
-Game Off 2026 · theme **SHIFT**
+Game Off 2026 · 主题 SHIFT  
+行为：**归位** —— 见 [`STORY.md`](./STORY.md)
 
-六键 = 六个全盘双射。把盘面变成目标。
+可玩原型：[`shift6/`](./shift6) · 术语 [`GLOSSARY.md`](./GLOSSARY.md) · 公理 [`shift6/AXIOMS.md`](./shift6/AXIOMS.md)
 
-## 玩
+## 动词
+
+| 键 | 名 | 基态 |
+|----|----|------|
+| S | Slide | 行循环 ← |
+| H | Drop | 每列实格沉底 |
+| I | Invert | 全盘 0↔1 |
+| F | Flip | 左右镜像 |
+| T | Turn | 顺时针 90° |
+| ⇧ | Shift | `A∘B∘A⁻¹` 合成（不单独改盘） |
+
+## 本地预览
 
 ```bash
-npx --yes serve shift6 -p 8765
+cd shift6
+npx --yes serve . -p 8765
 ```
 
-打开 http://127.0.0.1:8765/  
-或直接打开 `shift6/index.html`。
+校验关卡：
 
-| 键 | 变换 |
-|----|------|
-| **S** | 每行循环左移 1 |
-| **H** | 水平镜像 |
-| **I** | 0↔1 |
-| **F** | 竖直镜像 |
-| **T** | 顺时针 90° |
-| **Shift** | 每列循环上移 1 |
-
-键盘：`S H I F T` + `Shift` · `Z` 撤销 · `R` 重置 · `?` 提示
-
-公理：[`shift6/AXIOMS.md`](./shift6/AXIOMS.md)
+```bash
+node shift6/verify.js
+```
