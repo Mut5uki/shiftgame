@@ -466,6 +466,7 @@
   }
 
   function openLevelSelect(fromPlay) {
+    if (fromPlay) Audio.ui();
     buildLevelSelect();
     const el = document.getElementById("levelSelect");
     const closeBtn = document.getElementById("selectClose");
@@ -475,6 +476,7 @@
   }
 
   function closeLevelSelect() {
+    Audio.ui();
     const el = document.getElementById("levelSelect");
     el.classList.add("hidden");
     el.setAttribute("aria-hidden", "true");
@@ -507,6 +509,7 @@
   }
 
   function enterLevel(i) {
+    Audio.enter();
     closeLevelSelect();
     const cover = document.getElementById("cover");
     if (cover) {
@@ -544,9 +547,13 @@
 
   function toggleSynth() {
     if (won || anim || locked) return;
-    Audio.click("Shift");
-    if (synth) setSynth(null);
-    else setSynth({ stage: 1 });
+    if (synth) {
+      Audio.ui();
+      setSynth(null);
+    } else {
+      Audio.click("Shift");
+      setSynth({ stage: 1 });
+    }
     updateChrome();
   }
 
@@ -577,6 +584,7 @@
   function commitStroke(stroke, flash) {
     moves.push(stroke);
     document.getElementById("hintLine").textContent = "";
+    Audio.click(stroke);
     const from = cloneBoard(board);
     const to = applyOp(from, stroke);
     playAnim(from, to, flash, isDropStroke(stroke));
@@ -588,7 +596,7 @@
 
     if (synth) {
       if (synth.stage === 1) {
-        Audio.click(letter);
+        Audio.ui();
         flashLetter(letter);
         setSynth({ stage: 2, a: letter });
         updateChrome();
@@ -596,14 +604,12 @@
       }
       const a = synth.a;
       const b = letter;
-      Audio.click(b);
       flashLetter(letter);
       setSynth(null);
       commitStroke(synthId(a, b), b === "I");
       return;
     }
 
-    Audio.click(letter);
     flashLetter(letter);
     commitStroke(letter, letter === "I");
   }
@@ -615,7 +621,7 @@
     boardWrap.classList.add("ok");
     spawnBurst();
     Audio.success();
-    Audio.unlock();
+    if (levelIndex >= LEVELS.length - 1) Audio.unlock();
     document.getElementById("hintLine").textContent =
       levelIndex >= LEVELS.length - 1 ? "全部归位。" : "";
     updateChrome();
@@ -629,6 +635,7 @@
       if (boardOk) {
         document.getElementById("hintLine").textContent =
           "形态对了，但超出 " + L.len + " 步，不能过关。";
+        Audio.over();
       }
       return;
     }
@@ -678,11 +685,13 @@
   function undo() {
     if (anim || won || locked) return;
     if (synth) {
+      Audio.ui();
       setSynth(null);
       updateChrome();
       return;
     }
     if (!moves.length) return;
+    Audio.undo();
     moves.pop();
     board = moves.length ? applyWord(cloneBoard(startBoard), moves) : cloneBoard(startBoard);
     document.getElementById("hintLine").textContent = "";
@@ -694,6 +703,7 @@
 
   function reset() {
     if (anim || won) return;
+    Audio.reset();
     moves = [];
     board = cloneBoard(startBoard);
     anim = null;
@@ -711,9 +721,11 @@
     const withSynth = synthAllowed();
     const full = solve(startBoard, goal, L.len, ops, 1, withSynth);
     if (!full) {
+      Audio.ui();
       document.getElementById("hintLine").textContent = "提示：可清空后重试。";
       return;
     }
+    Audio.hint();
     const expected = expectedMoves() || full.map(strokeId);
     const idx = Math.min(moves.length, expected.length - 1);
     const stroke = strokeId(expected[idx]);
@@ -729,16 +741,19 @@
 
   function nextLevel() {
     if (!won || levelIndex >= LEVELS.length - 1) return;
+    Audio.next();
     loadLevel(levelIndex + 1);
   }
 
   function openHelp() {
+    Audio.ui();
     const el = document.getElementById("helpCard");
     el.classList.add("show");
     el.setAttribute("aria-hidden", "false");
   }
 
   function closeHelp() {
+    Audio.ui();
     const el = document.getElementById("helpCard");
     el.classList.remove("show");
     el.setAttribute("aria-hidden", "true");
@@ -822,10 +837,12 @@
     const m = Audio.toggleMute();
     document.getElementById("muteBtn").textContent = m ? "×" : "♪";
     document.getElementById("muteBtn").title = m ? "开启声音" : "静音";
+    if (!m) Audio.ui();
   });
   document.getElementById("startBtn").addEventListener("click", () => {
     Audio.unlockCtx();
     Audio.startBed();
+    Audio.enter();
     const cover = document.getElementById("cover");
     cover.classList.add("hidden");
     cover.setAttribute("aria-hidden", "true");

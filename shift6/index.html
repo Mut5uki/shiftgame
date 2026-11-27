@@ -65,19 +65,16 @@
         position: relative;
         z-index: 1;
         width: 100%;
-        max-width: 1480px;
+        max-width: 680px;
         height: 100dvh;
         margin: 0 auto;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 344px;
-        grid-template-rows: auto minmax(0, 1fr);
-        column-gap: clamp(36px, 5vw, 76px);
-        row-gap: 12px;
+        display: flex;
+        flex-direction: column;
         padding:
-          max(30px, env(safe-area-inset-top))
-          max(52px, env(safe-area-inset-right))
-          max(30px, env(safe-area-inset-bottom))
-          max(52px, env(safe-area-inset-left));
+          max(18px, env(safe-area-inset-top))
+          max(22px, env(safe-area-inset-right))
+          max(16px, env(safe-area-inset-bottom))
+          max(22px, env(safe-area-inset-left));
       }
 
       /* —— top: brand as running head —— */
@@ -85,9 +82,9 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        grid-column: 1 / -1;
-        padding-bottom: 18px;
+        padding-bottom: 14px;
         border-bottom: 1px solid var(--line);
+        margin-bottom: 12px;
         flex-shrink: 0;
       }
       .wordmark {
@@ -181,19 +178,18 @@
       }
 
       .stage {
-        grid-column: 1;
-        grid-row: 2;
+        flex: 1 1 auto;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 22px;
+        gap: 18px;
         min-height: 0;
-        margin: 0;
+        margin: 4px 0 14px;
       }
       .boards {
         display: flex;
         align-items: flex-end;
-        gap: 38px;
+        gap: 26px;
         animation: rise-in 0.45s ease both;
       }
       .next-tri {
@@ -297,17 +293,15 @@
 
       .play-foot {
         flex-shrink: 0;
-        grid-column: 2;
-        grid-row: 2;
         width: 100%;
-        align-self: center;
-        margin: 0;
+        max-width: 560px;
+        margin: 0 auto;
       }
 
       .staff {
-        margin: 0 0 16px;
-        padding: 0 0 16px;
-        border-bottom: 1px solid var(--line);
+        margin: 0 0 12px;
+        padding: 0;
+        border-bottom: 0;
       }
       .pass {
         display: flex;
@@ -557,49 +551,10 @@
         min-height: 1.2em;
       }
 
-      @media (max-width: 1100px) {
-        html,
-        body {
-          height: auto;
-          min-height: 100%;
-          overflow: auto;
-        }
-        .shell {
-          height: auto;
-          min-height: 100dvh;
-          grid-template-columns: minmax(0, 1fr);
-          grid-template-rows: auto minmax(300px, 1fr) auto;
-          gap: 8px;
-          padding:
-            max(18px, env(safe-area-inset-top))
-            max(24px, env(safe-area-inset-right))
-            max(22px, env(safe-area-inset-bottom))
-            max(24px, env(safe-area-inset-left));
-        }
-        .top {
-          grid-column: 1;
-          grid-row: 1;
-          padding-bottom: 14px;
-        }
-        .stage {
-          grid-column: 1;
-          grid-row: 2;
-          margin: 8px 0 16px;
-        }
-        .play-foot {
-          grid-column: 1;
-          grid-row: 3;
-          width: min(560px, 100%);
-          justify-self: center;
-          margin-bottom: 8px;
-        }
-      }
-
       @media (max-width: 560px) {
         .shell {
-          grid-template-rows: auto minmax(260px, 1fr) auto;
-          padding-left: max(16px, env(safe-area-inset-left));
-          padding-right: max(16px, env(safe-area-inset-right));
+          padding-left: max(14px, env(safe-area-inset-left));
+          padding-right: max(14px, env(safe-area-inset-right));
         }
         .keys {
           grid-template-columns: repeat(3, 1fr);
@@ -607,12 +562,10 @@
         .boards {
           flex-direction: column;
           align-items: center;
+          gap: 14px;
         }
         .console {
           border-radius: 7px;
-        }
-        .boards {
-          gap: 14px;
         }
         .board-wrap {
           padding: 14px;
@@ -631,6 +584,14 @@
         .slot {
           min-width: 38px;
           height: 40px;
+        }
+        .next-tri {
+          width: 56px;
+          height: 56px;
+        }
+        .next-tri svg {
+          width: 22px;
+          height: 22px;
         }
       }
 
