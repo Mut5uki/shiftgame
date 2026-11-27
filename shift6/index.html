@@ -30,7 +30,8 @@
         --tray-edge: #c9c0b2;
         --cell0: #d9d2c6;
         --cell1: #1c252e;
-        --ghost: rgba(111, 179, 164, 0.28);
+        --ghost: rgba(111, 179, 164, 0.22);
+        --ghost-ring: rgba(90, 165, 148, 0.7);
         --console: #171e26;
         --console-edge: #2a3440;
         --key: #232c36;
@@ -325,9 +326,14 @@
         border-color: #e08a7a;
         animation: shake 0.42s ease;
       }
-      .pass.over .slot.filled {
+      .pass.over .slot.filled:not(.extra) {
         border-color: #3d4a58;
         color: var(--mute);
+      }
+      .slot.extra {
+        color: var(--sand);
+        border-color: rgba(196, 164, 106, 0.45);
+        background: rgba(196, 164, 106, 0.1);
       }
 
       /* keys = one piano console */
@@ -412,6 +418,20 @@
       .btns {
         display: flex;
         gap: 8px;
+        align-items: flex-start;
+      }
+      .btn-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      .btn-wrap .k {
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        letter-spacing: 0.04em;
+        color: var(--mute);
+        line-height: 1;
       }
       .btn {
         appearance: none;
@@ -800,7 +820,7 @@
             <span class="desc">借向：先选 A，再选 B</span>
           </div>
         </div>
-        <p class="help-foot">槽位个数即最短步数；可继续多按推演，但超出不能过关。<br />撤销可退回。归位后点 ▶。⇧ 借向 · ?</p>
+        <p class="help-foot">槽位个数即最短步数；可继续多按推演，但超出不能过关。<br />Z 撤销 · R 重来 · Shift 借向 · 归位后 ▶ · ?</p>
         <button type="button" id="helpClose">关闭</button>
       </div>
     </div>
@@ -860,30 +880,36 @@
 
         <div class="bar">
           <div class="btns">
-            <button class="btn" id="undoBtn" type="button" title="撤销" aria-label="撤销">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M9 8H5V4M5 8c2.2-3 5.4-5 9-5a9 9 0 1 1-6.7 15"
-                />
-              </svg>
-            </button>
-            <button class="btn" id="resetBtn" type="button" title="重来" aria-label="重来">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5"
-                />
-              </svg>
-            </button>
+            <div class="btn-wrap">
+              <button class="btn" id="undoBtn" type="button" title="撤销 (Z)" aria-label="撤销">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M9 10H4V5M4 10c2.5-3.5 6.2-5.5 10.2-5 5.5.7 9.3 5.6 8.6 11.1"
+                  />
+                </svg>
+              </button>
+              <span class="k">Z</span>
+            </div>
+            <div class="btn-wrap">
+              <button class="btn" id="resetBtn" type="button" title="重来 (R)" aria-label="重来">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M20 6v5h-5M20 11A8 8 0 1 1 16.5 5.2"
+                  />
+                </svg>
+              </button>
+              <span class="k">R</span>
+            </div>
             <button class="btn" id="hintBtn" type="button" title="提示" aria-label="提示">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path

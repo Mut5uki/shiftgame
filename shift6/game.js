@@ -139,8 +139,9 @@
     const oy = (h - size) / 2;
     const c0 = css("--cell0");
     const c1 = css("--cell1");
-    const ghost = css("--ghost");
+    const ghostRing = css("--ghost-ring") || css("--mark");
     const ink = css("--ink");
+    const gap = Math.max(1.2, cell * 0.08);
 
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = css("--paper");
@@ -149,18 +150,6 @@
     roundRect(ctx, ox - 4, oy - 4, size + 8, size + 8, 3);
     ctx.fill();
     ctx.stroke();
-
-    if (opts.ghostGoal) {
-      for (let y = 0; y < n; y++) {
-        for (let x = 0; x < n; x++) {
-          if (!opts.ghostGoal[y][x]) continue;
-          ctx.fillStyle = ghost;
-          ctx.fillRect(ox + x * cell + 3, oy + y * cell + 3, cell - 6, cell - 6);
-        }
-      }
-    }
-
-    const gap = Math.max(1.2, cell * 0.08);
 
     function paintCell(x, y, fill) {
       const px = ox + x * cell + gap;
@@ -194,6 +183,32 @@
       }
     }
 
+    function paintGhosts() {
+      if (!opts.ghostGoal) return;
+      const ring = Math.max(1.5, cell * 0.035);
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          if (!opts.ghostGoal[y][x]) continue;
+          const px = ox + x * cell + gap;
+          const py = oy + y * cell + gap;
+          const cw = cell - gap * 2;
+          const ch = cell - gap * 2;
+          const r = Math.min(3, cw * 0.12);
+          roundRect(
+            ctx,
+            px + ring * 0.4,
+            py + ring * 0.4,
+            cw - ring * 0.8,
+            ch - ring * 0.8,
+            Math.max(1.2, r - 1)
+          );
+          ctx.strokeStyle = ghostRing;
+          ctx.lineWidth = ring;
+          ctx.stroke();
+        }
+      }
+    }
+
     ctx.save();
     ctx.beginPath();
     ctx.rect(ox, oy, size, size);
@@ -219,6 +234,7 @@
         for (let x = 0; x < n; x++) paintCell(x, y, data[y][x]);
       }
     }
+    paintGhosts();
     ctx.restore();
 
     if (opts.particles) {
@@ -320,6 +336,12 @@
         s.classList.add("filled");
         s.textContent = glyphWord(moves[i]);
       }
+      passRoot.appendChild(s);
+    }
+    for (let i = L.len; i < moves.length; i++) {
+      const s = document.createElement("div");
+      s.className = "slot filled extra";
+      s.textContent = glyphWord(moves[i]);
       passRoot.appendChild(s);
     }
   }
@@ -605,7 +627,8 @@
     }
     if (!document.getElementById("cover").classList.contains("hidden")) return;
     const k = e.key;
-    if (k === "Shift") {
+    const code = e.code;
+    if (k === "Shift" || code === "ShiftLeft" || code === "ShiftRight") {
       e.preventDefault();
       toggleSynth();
       return;
@@ -618,12 +641,12 @@
       }
       return;
     }
-    if (k === "z" || k === "Z") {
+    if (k === "z" || k === "Z" || code === "KeyZ") {
       e.preventDefault();
       undo();
       return;
     }
-    if ((k === "r" || k === "R") && !e.shiftKey) {
+    if ((k === "r" || k === "R" || code === "KeyR") && !e.shiftKey) {
       e.preventDefault();
       reset();
       return;
