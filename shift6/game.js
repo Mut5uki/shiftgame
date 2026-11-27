@@ -11,6 +11,7 @@
   } = window.SHIFT6;
   const LEVELS = window.LEVELS;
   const Audio = window.SHIFT_AUDIO;
+  const SAVE_KEY = "shift6.progress";
 
   const boardCv = document.getElementById("board");
   const goalCv = document.getElementById("goal");
@@ -31,6 +32,44 @@
   let locked = false;
   let synth = null;
   let particles = [];
+  let unlockedMax = 0;
+  let cleared = new Set();
+  let inPlay = false;
+
+  function loadProgress() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+      unlockedMax = Math.max(0, Math.min(LEVELS.length - 1, Number(raw.unlockedMax) || 0));
+      cleared = new Set(Array.isArray(raw.cleared) ? raw.cleared.map(Number) : []);
+    } catch (e) {
+      unlockedMax = 0;
+      cleared = new Set();
+    }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(
+        SAVE_KEY,
+        JSON.stringify({ unlockedMax, cleared: Array.from(cleared) })
+      );
+    } catch (e) {}
+  }
+
+  function markCleared(index) {
+    cleared.add(index);
+    unlockedMax = Math.max(unlockedMax, Math.min(LEVELS.length - 1, index + 1));
+    if (index >= LEVELS.length - 1) unlockedMax = LEVELS.length - 1;
+    saveProgress();
+  }
+
+  function needsGuide() {
+    const L = LEVELS[levelIndex];
+    if (!L || won) return false;
+    if (L.chapter === 1) return true;
+    if (L.chapter === 3 && String(L.teach || "").includes("⇧")) return true;
+    return false;
+  }
 
   /** Icon-first keys (cf. The Other Way Around: rotate / mirror / drop). */
   const KEY_ICON = {
@@ -383,6 +422,99 @@
     nextBtn.disabled = !canNext;
     buildSlots();
     updatePending();
+    updateGuide();
+  }
+
+  function nextGuideTarget() {
+    if (!needsGuide() || locked || anim) return null;
+    const expected = expectedMoves();
+    if (!expected || moves.length >= expected.length) return null;
+    for (let i = 0; i < moves.length; i++) {
+      if (strokeId(moves[i]) !== strokeId(expected[i])) return null;
+    }
+    const next = strokeId(expected[moves.length]);
+    if (next.includes(":")) {
+      const [a, b] = next.split(":");
+      if (!synth) return { el: document.querySelector('.key[data-mod="shift"]'), mark: "⇧" };
+      if (synth.stage === 1) {
+        return { el: document.querySelector('.key[data-letter="' + a + '"]'), mark: a };
+      }
+      return { el: document.querySelector('.key[data-letter="' + b + '"]'), mark: b };
+    }
+    if (synth) return null;
+    return { el: document.querySelector('.key[data-letter="' + next + '"]'), mark: next };
+  }
+
+  function updateGuide() {
+    const arrow = document.getElementById("guideArrow");
+    const pad = document.getElementById("consolePad");
+    document.querySelectorAll(".key.guide").forEach((el) => el.classList.remove("guide"));
+    const target = nextGuideTarget();
+    if (!arrow || !pad || !target || !target.el) {
+      if (arrow) arrow.classList.remove("show");
+      return;
+    }
+    target.el.classList.add("guide");
+    requestAnimationFrame(() => {
+      const padRect = pad.getBoundingClientRect();
+      const keyRect = target.el.getBoundingClientRect();
+      arrow.style.left = keyRect.left - padRect.left + keyRect.width / 2 + "px";
+      arrow.style.top = keyRect.top - padRect.top + "px";
+      arrow.dataset.mark = target.mark || "";
+      arrow.classList.add("show");
+    });
+  }
+
+  function openLevelSelect(fromPlay) {
+    buildLevelSelect();
+    const el = document.getElementById("levelSelect");
+    const closeBtn = document.getElementById("selectClose");
+    el.classList.remove("hidden");
+    el.setAttribute("aria-hidden", "false");
+    if (closeBtn) closeBtn.classList.toggle("hidden", !fromPlay);
+  }
+
+  function closeLevelSelect() {
+    const el = document.getElementById("levelSelect");
+    el.classList.add("hidden");
+    el.setAttribute("aria-hidden", "true");
+  }
+
+  function buildLevelSelect() {
+    const root = document.getElementById("selectList");
+    if (!root) return;
+    root.innerHTML = "";
+    const grid = document.createElement("div");
+    grid.className = "select-grid";
+    LEVELS.forEach((L, i) => {
+      const btn = document.createElement("button");
+      const isCleared = cleared.has(i);
+      const isOpen = i <= unlockedMax;
+      btn.type = "button";
+      btn.className = "select-door";
+      if (i === levelIndex && inPlay) btn.classList.add("current");
+      if (isCleared) btn.classList.add("cleared");
+      btn.disabled = !isOpen;
+      btn.textContent = String(i + 1).padStart(2, "0");
+      btn.setAttribute(
+        "aria-label",
+        "第 " + (i + 1) + " 关" + (isCleared ? "，已完成" : isOpen ? "，可进入" : "，未解锁")
+      );
+      if (isOpen) btn.addEventListener("click", () => enterLevel(i));
+      grid.appendChild(btn);
+      });
+    root.appendChild(grid);
+  }
+
+  function enterLevel(i) {
+    closeLevelSelect();
+    const cover = document.getElementById("cover");
+    if (cover) {
+      cover.classList.add("hidden");
+      cover.setAttribute("aria-hidden", "true");
+    }
+    inPlay = true;
+    loadLevel(i);
   }
 
   function buildKeys() {
@@ -479,6 +611,7 @@
   function finishLevel() {
     won = true;
     locked = true;
+    markCleared(levelIndex);
     boardWrap.classList.add("ok");
     spawnBurst();
     Audio.success();
@@ -630,6 +763,14 @@
       }
       return;
     }
+    const selectEl = document.getElementById("levelSelect");
+    if (selectEl && !selectEl.classList.contains("hidden")) {
+      if (e.key === "Escape" && inPlay) {
+        e.preventDefault();
+        closeLevelSelect();
+      }
+      return;
+    }
     if (!document.getElementById("cover").classList.contains("hidden")) return;
     const k = e.key;
     const code = e.code;
@@ -673,7 +814,6 @@
   document.getElementById("hintBtn").addEventListener("click", hint);
   document.getElementById("nextBtn").addEventListener("click", nextLevel);
   document.getElementById("helpBtn").addEventListener("click", openHelp);
-  document.getElementById("coverHelpBtn").addEventListener("click", openHelp);
   document.getElementById("helpClose").addEventListener("click", closeHelp);
   document.getElementById("helpCard").addEventListener("click", (e) => {
     if (e.target.id === "helpCard") closeHelp();
@@ -689,8 +829,22 @@
     const cover = document.getElementById("cover");
     cover.classList.add("hidden");
     cover.setAttribute("aria-hidden", "true");
-    loadLevel(0);
+    openLevelSelect(false);
   });
+  const mapBtn = document.getElementById("mapBtn");
+  if (mapBtn) {
+    mapBtn.addEventListener("click", () => {
+      if (!inPlay) return;
+      if (document.getElementById("cover") && !document.getElementById("cover").classList.contains("hidden")) return;
+      openLevelSelect(true);
+    });
+  }
+  const selectClose = document.getElementById("selectClose");
+  if (selectClose) {
+    selectClose.addEventListener("click", () => {
+      if (inPlay) closeLevelSelect();
+    });
+  }
   function loop() {
     if (anim || particles.length) render();
     requestAnimationFrame(loop);
@@ -698,8 +852,10 @@
 
   window.addEventListener("resize", () => {
     if (board && goal) render();
+    updateGuide();
   });
 
+  loadProgress();
   buildKeys();
   startBoard = cloneBoard(LEVELS[0].start);
   board = cloneBoard(LEVELS[0].start);

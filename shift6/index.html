@@ -136,18 +136,26 @@
         gap: 4px;
       }
       .top-status {
+        appearance: none;
+        border: 0;
+        background: transparent;
         display: flex;
         align-items: center;
         gap: 20px;
         margin-left: auto;
         margin-right: 18px;
+        padding: 0;
         color: var(--mute);
         font-family: var(--font-mono);
         font-size: 0.72rem;
+        cursor: pointer;
       }
       .top-status strong {
         color: var(--ink);
         font-weight: 500;
+      }
+      .top-status:hover strong {
+        color: var(--mark);
       }
       .icon-btn {
         appearance: none;
@@ -191,8 +199,8 @@
       .next-tri {
         appearance: none;
         flex: 0 0 auto;
-        width: 48px;
-        height: 48px;
+        width: 72px;
+        height: 72px;
         border: 1px solid var(--mark);
         border-radius: 50%;
         background: var(--mark-soft);
@@ -224,9 +232,9 @@
         transform: scale(0.94);
       }
       .next-tri svg {
-        width: 18px;
-        height: 18px;
-        margin-left: 2px;
+        width: 28px;
+        height: 28px;
+        margin-left: 3px;
         display: block;
       }
 
@@ -365,6 +373,7 @@
 
       /* keys = one piano console */
       .console {
+        position: relative;
         background: var(--console);
         border: 1px solid var(--console-edge);
         border-radius: 8px;
@@ -436,6 +445,58 @@
       .key.mod.armed .k,
       .keys.armed .key .k {
         color: inherit;
+      }
+      .key.guide {
+        transform: scale(1.08);
+        z-index: 3;
+        border-color: var(--mark);
+        background: var(--key-top);
+        position: relative;
+      }
+      .key[data-letter="H"].guide {
+        border-color: var(--mark);
+      }
+      .key.guide:active,
+      .key.guide.pressed {
+        transform: scale(1.04) translateY(1px);
+      }
+      .key.mod.guide {
+        border-color: var(--sand);
+      }
+      .guide-arrow {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 16px;
+        height: 12px;
+        margin-left: -8px;
+        margin-top: -16px;
+        pointer-events: none;
+        z-index: 6;
+        color: var(--mark);
+        opacity: 0;
+        transition: opacity 0.18s;
+      }
+      .guide-arrow.show {
+        opacity: 1;
+        animation: guide-bob 1.05s ease-in-out infinite;
+      }
+      .guide-arrow[data-mark="⇧"] {
+        color: var(--sand);
+      }
+      .guide-arrow svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      @keyframes guide-bob {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(4px);
+        }
       }
 
       .bar {
@@ -657,7 +718,7 @@
         }
       }
 
-      /* —— cover —— */
+      /* —— cover / select —— */
       .overlay {
         position: fixed;
         inset: 0;
@@ -671,45 +732,167 @@
         display: none !important;
         pointer-events: none;
       }
+      .select-overlay {
+        z-index: 22;
+        align-items: center;
+        justify-items: center;
+        padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+        overflow: auto;
+      }
+      .select-panel {
+        width: min(820px, 100%);
+        margin: auto;
+        animation: rise-in 0.4s ease both;
+      }
+      .select-head {
+        display: flex;
+        justify-content: flex-end;
+        min-height: 36px;
+        margin-bottom: 14px;
+      }
+      .select-close {
+        appearance: none;
+        border: 1px solid var(--console-edge);
+        background: var(--panel);
+        color: var(--mute);
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-family: var(--font-mono);
+        font-size: 1rem;
+      }
+      .select-close.hidden {
+        display: none;
+      }
+      .select-close:hover {
+        color: var(--ink);
+      }
+      .select-grid {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .select-door {
+        appearance: none;
+        border: 1px solid var(--console-edge);
+        background: var(--panel);
+        color: var(--ink);
+        border-radius: 8px;
+        padding: 0;
+        aspect-ratio: 1;
+        min-width: 0;
+        display: grid;
+        place-items: center;
+        font-family: var(--font-mono);
+        font-size: 1.12rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      }
+      .select-door:hover:not(:disabled) {
+        transform: translateY(-3px);
+        border-color: var(--mark);
+        background: var(--panel2);
+        box-shadow: 0 7px 18px rgba(0, 0, 0, 0.2);
+      }
+      .select-door:disabled {
+        color: #6d776d;
+        border-color: #29342c;
+        background: rgba(32, 42, 35, 0.48);
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .select-door.cleared {
+        border-color: var(--mark-deep);
+        background: var(--mark);
+        color: var(--ink-deep);
+      }
+      .select-door.current {
+        border-color: var(--mark);
+        background: var(--mark-soft);
+        color: var(--mark);
+        box-shadow: 0 0 0 2px rgba(181, 203, 142, 0.32), 0 8px 24px rgba(0, 0, 0, 0.18);
+      }
+      .select-door.cleared.current {
+        background: var(--mark);
+        color: var(--ink-deep);
+        box-shadow: 0 0 0 3px var(--bg0), 0 0 0 5px var(--mark);
+      }
+      .select-door:focus-visible {
+        outline: 2px solid var(--paper);
+        outline-offset: 3px;
+      }
+      @media (max-width: 900px) {
+        .select-panel {
+          width: min(680px, 100%);
+        }
+        .select-grid {
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+          gap: 12px;
+        }
+      }
+      @media (max-width: 560px) {
+        .select-overlay {
+          padding-left: max(16px, env(safe-area-inset-left));
+          padding-right: max(16px, env(safe-area-inset-right));
+        }
+        .select-grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 10px;
+        }
+      }
       .cover {
-        width: min(580px, 100%);
+        width: min(760px, 100%);
         text-align: center;
+        padding: 48px 24px;
       }
       .cover .wordmark {
         margin: 0 auto;
-        gap: 10px;
+        gap: 12px;
       }
       .cover .wordmark .ch {
-        width: 70px;
-        height: 70px;
-        font-size: 1.8rem;
-        border-radius: 7px;
-        box-shadow: 0 7px 0 rgba(0, 0, 0, 0.22);
+        width: 82px;
+        height: 88px;
+        font-size: 2rem;
+        border-radius: 8px;
+        border-color: #45564a;
+        background: #26332a;
+        box-shadow: 0 8px 0 #0c110e, 0 16px 34px rgba(0, 0, 0, 0.28);
+      }
+      .cover .wordmark .ch:nth-child(2n) {
+        background: #303d33;
+      }
+      .cover .wordmark .ch:nth-child(3) {
+        color: var(--mark);
       }
       .cover .wordmark .ch.shift {
+        border-color: var(--mark);
+        box-shadow: 0 8px 0 var(--mark-deep), 0 16px 34px rgba(0, 0, 0, 0.28);
         animation:
           rise-in 0.45s ease 0.2s both,
           key-nudge 2.4s ease-in-out 0.8s infinite;
       }
       .cover .tag {
-        margin: 26px 0 0;
+        margin: 34px 0 0;
         font-family: var(--font-ui);
-        font-size: 0.95rem;
+        font-size: 1.08rem;
         font-weight: 600;
-        letter-spacing: 0.42em;
-        color: var(--mute);
-        text-indent: 0.42em;
+        letter-spacing: 0.56em;
+        color: var(--paper);
+        text-indent: 0.56em;
       }
       .cover .rule {
-        width: 56px;
-        height: 1px;
-        margin: 28px auto 32px;
+        width: 72px;
+        height: 2px;
+        margin: 30px auto 34px;
         background: var(--mark);
-        opacity: 0.7;
+        opacity: 0.85;
       }
       .cover-actions {
         display: flex;
-        gap: 14px;
+        gap: 0;
         justify-content: center;
         align-items: center;
       }
@@ -721,28 +904,39 @@
         font-family: var(--font-display);
         font-weight: 700;
         letter-spacing: 0.28em;
-        padding: 14px 34px 14px 40px;
+        padding: 16px 48px 16px 54px;
         cursor: pointer;
         border-radius: 6px;
-        box-shadow: 0 4px 0 var(--mark-deep);
-        transition: transform 0.14s ease, background 0.14s ease;
+        box-shadow: 0 4px 0 var(--mark-deep), 0 12px 26px rgba(0, 0, 0, 0.24);
+        transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
       }
       .cover button#startBtn:hover {
         background: #c4d99d;
-        transform: translateY(-1px);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 0 var(--mark-deep), 0 16px 30px rgba(0, 0, 0, 0.28);
       }
-      .cover .ghost {
-        appearance: none;
-        border: 0;
-        background: transparent;
-        color: var(--mute);
-        font-family: var(--font-display);
-        font-size: 1.1rem;
-        padding: 10px 12px;
-        cursor: pointer;
+      #cover.overlay {
+        background-color: var(--bg0);
+        background-image: repeating-linear-gradient(
+          0deg,
+          rgba(237, 240, 230, 0.018) 0,
+          rgba(237, 240, 230, 0.018) 1px,
+          transparent 1px,
+          transparent 6px
+        );
       }
-      .cover .ghost:hover {
-        color: var(--ink);
+      @media (max-width: 600px) {
+        .cover {
+          padding: 32px 12px;
+        }
+        .cover .wordmark {
+          gap: clamp(4px, 2vw, 9px);
+        }
+        .cover .wordmark .ch {
+          width: clamp(42px, 13vw, 68px);
+          height: clamp(48px, 14vw, 74px);
+          font-size: clamp(1.1rem, 5vw, 1.65rem);
+        }
       }
 
       .help-card {
@@ -889,8 +1083,16 @@
         <div class="rule" aria-hidden="true"></div>
         <div class="cover-actions">
           <button type="button" id="startBtn">开始</button>
-          <button type="button" class="ghost" id="coverHelpBtn" title="说明">?</button>
         </div>
+      </div>
+    </div>
+
+    <div class="overlay select-overlay hidden" id="levelSelect" aria-hidden="true">
+      <div class="select-panel">
+        <div class="select-head">
+          <button type="button" class="select-close hidden" id="selectClose" title="返回" aria-label="返回">←</button>
+        </div>
+        <div id="selectList"></div>
       </div>
     </div>
 
@@ -951,10 +1153,10 @@
             </svg>
           </span>
         </div>
-        <div class="top-status" aria-live="polite">
+        <button type="button" class="top-status" id="mapBtn" title="选关" aria-live="polite">
           <span>关卡</span>
           <strong id="levelCount">01 / 23</strong>
-        </div>
+        </button>
         <div class="top-actions">
           <button class="icon-btn" id="helpBtn" type="button" title="说明 (?)">?</button>
           <button class="icon-btn" id="muteBtn" type="button" title="静音">♪</button>
@@ -987,8 +1189,13 @@
           <div class="pass" id="passSlots" aria-label="手法"></div>
         </div>
         <div class="pending" id="pendingWord" aria-live="polite"></div>
-        <div class="console">
+        <div class="console" id="consolePad">
           <div class="keys" id="keys"></div>
+          <div class="guide-arrow" id="guideArrow" aria-hidden="true">
+            <svg viewBox="0 0 18 14">
+              <path fill="currentColor" d="M9 14L1 2h16z" />
+            </svg>
+          </div>
         </div>
 
         <div class="bar">
