@@ -12,31 +12,31 @@
     />
     <style>
       :root {
-        --bg0: #0c0f12;
-        --bg1: #141a20;
-        --panel: #1a222b;
-        --panel2: #222b35;
-        --paper: #e9eef2;
-        --ink: #e8eef3;
-        --ink-deep: #0e1318;
-        --mute: #8b98a6;
-        --line: #2c3641;
-        --mark: #6fb3a4;
-        --mark-deep: #4d8f82;
-        --mark-soft: rgba(111, 179, 164, 0.16);
-        --sand: #c4a46a;
-        --sand-soft: rgba(196, 164, 106, 0.16);
-        --tray: #f2eee6;
-        --tray-edge: #c9c0b2;
-        --cell0: #d9d2c6;
-        --cell1: #1c252e;
-        --ghost: rgba(111, 179, 164, 0.22);
-        --ghost-ring: rgba(90, 165, 148, 0.7);
-        --console: #171e26;
-        --console-edge: #2a3440;
-        --key: #232c36;
-        --key-top: #2a3440;
-        --ok: #6fb3a4;
+        --bg0: #111713;
+        --bg1: #18211b;
+        --panel: #202a23;
+        --panel2: #2b372e;
+        --paper: #f5efdf;
+        --ink: #edf0e6;
+        --ink-deep: #172019;
+        --mute: #a1aa9c;
+        --line: #344238;
+        --mark: #b5cb8e;
+        --mark-deep: #829b61;
+        --mark-soft: rgba(181, 203, 142, 0.14);
+        --sand: #e0a06f;
+        --sand-soft: rgba(224, 160, 111, 0.14);
+        --tray: #f1ead8;
+        --tray-edge: #c7bda5;
+        --cell0: #e1d8c5;
+        --cell1: #27352b;
+        --ghost: rgba(181, 203, 142, 0.22);
+        --ghost-ring: rgba(112, 145, 77, 0.78);
+        --console: #1a241d;
+        --console-edge: #3a493d;
+        --key: #263229;
+        --key-top: #334337;
+        --ok: #b5cb8e;
         --font-brand: "DM Sans", "PingFang SC", sans-serif;
         --font-display: "DM Sans", "PingFang SC", sans-serif;
         --font-ui: "DM Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -53,27 +53,31 @@
         height: 100dvh;
         color: var(--ink);
         font-family: var(--font-ui);
-        background: var(--bg0);
+        background-color: var(--bg0);
+        background-image: repeating-linear-gradient(0deg, rgba(237, 240, 230, 0.012) 0, rgba(237, 240, 230, 0.012) 1px, transparent 1px, transparent 5px);
         overflow: hidden;
       }
       body {
-        background: var(--bg0);
+        background: transparent;
       }
 
       .shell {
         position: relative;
         z-index: 1;
         width: 100%;
-        max-width: 680px;
+        max-width: 1480px;
         height: 100dvh;
         margin: 0 auto;
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 344px;
+        grid-template-rows: auto minmax(0, 1fr);
+        column-gap: clamp(36px, 5vw, 76px);
+        row-gap: 12px;
         padding:
-          max(18px, env(safe-area-inset-top))
-          max(22px, env(safe-area-inset-right))
-          max(16px, env(safe-area-inset-bottom))
-          max(22px, env(safe-area-inset-left));
+          max(30px, env(safe-area-inset-top))
+          max(52px, env(safe-area-inset-right))
+          max(30px, env(safe-area-inset-bottom))
+          max(52px, env(safe-area-inset-left));
       }
 
       /* —— top: brand as running head —— */
@@ -81,9 +85,9 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding-bottom: 14px;
+        grid-column: 1 / -1;
+        padding-bottom: 18px;
         border-bottom: 1px solid var(--line);
-        margin-bottom: 18px;
         flex-shrink: 0;
       }
       .wordmark {
@@ -115,10 +119,11 @@
         height: auto;
       }
       .brand.wordmark .ch {
-        width: 26px;
-        height: 26px;
+        width: 30px;
+        height: 30px;
         font-size: 0.72rem;
-        border-radius: 6px;
+        border-radius: 5px;
+        box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
       }
       .brand.wordmark {
         gap: 3px;
@@ -130,20 +135,37 @@
         display: flex;
         gap: 4px;
       }
+      .top-status {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        margin-left: auto;
+        margin-right: 18px;
+        color: var(--mute);
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+      }
+      .top-status strong {
+        color: var(--ink);
+        font-weight: 500;
+      }
       .icon-btn {
         appearance: none;
         border: 0;
         background: transparent;
         color: var(--mute);
-        width: 34px;
-        height: 28px;
+        width: 36px;
+        height: 36px;
         cursor: pointer;
         font-family: var(--font-display);
         font-size: 1rem;
-        border-radius: 0;
+        border: 1px solid var(--line);
+        border-radius: 50%;
       }
       .icon-btn:hover {
         color: var(--ink);
+        border-color: var(--mark-deep);
+        background: var(--mark-soft);
       }
 
       .story {
@@ -151,25 +173,26 @@
       }
 
       .stage {
-        flex: 1 1 auto;
+        grid-column: 1;
+        grid-row: 2;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 18px;
+        gap: 22px;
         min-height: 0;
-        margin: 4px 0 16px;
+        margin: 0;
       }
       .boards {
         display: flex;
         align-items: flex-end;
-        gap: 26px;
+        gap: 38px;
         animation: rise-in 0.45s ease both;
       }
       .next-tri {
         appearance: none;
         flex: 0 0 auto;
-        width: 52px;
-        height: 52px;
+        width: 48px;
+        height: 48px;
         border: 1px solid var(--mark);
         border-radius: 50%;
         background: var(--mark-soft);
@@ -210,11 +233,11 @@
       /* board = lit sheet on dark desk */
       .board-wrap {
         position: relative;
-        padding: 18px;
+        padding: 22px;
         background: var(--tray);
         border: 1px solid var(--tray-edge);
-        border-radius: 18px 18px 22px 22px;
-        box-shadow: 0 16px 32px rgba(0, 0, 0, 0.35);
+        border-radius: 8px;
+        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.32), 0 3px 0 rgba(0, 0, 0, 0.18);
       }
       .board-wrap.shake {
         animation: shake 0.42s ease;
@@ -222,16 +245,16 @@
       .board-wrap.flash::before {
         content: "";
         position: absolute;
-        inset: 18px;
+        inset: 22px;
         background: rgba(255, 255, 255, 0.55);
-        border-radius: 4px;
+        border-radius: 2px;
         animation: flash 0.28s ease forwards;
         pointer-events: none;
         z-index: 2;
       }
       .board-wrap.ok {
         outline: 2px solid var(--mark);
-        outline-offset: 3px;
+        outline-offset: 5px;
         animation: settle 0.45s ease both;
       }
 
@@ -247,7 +270,7 @@
         flex-direction: column;
         align-items: center;
         gap: 8px;
-        padding-bottom: 10px;
+        padding-bottom: 0;
       }
       .goal-side .lbl {
         font-family: var(--font-display);
@@ -258,28 +281,32 @@
       }
       .goal-frame {
         padding: 8px;
-        background: rgba(26, 34, 43, 0.9);
+        background: rgba(26, 36, 29, 0.94);
         border: 1px solid var(--mark);
         border-radius: 12px;
-        box-shadow: inset 0 0 0 1px rgba(111, 179, 164, 0.2);
+        box-shadow: inset 0 0 0 1px rgba(181, 203, 142, 0.2);
       }
 
       .play-foot {
         flex-shrink: 0;
+        grid-column: 2;
+        grid-row: 2;
         width: 100%;
-        max-width: 560px;
-        margin: 0 auto;
+        align-self: center;
+        margin: 0;
       }
 
       .staff {
-        margin: 0 0 14px;
-        padding: 4px 0;
+        margin: 0 0 16px;
+        padding: 0 0 16px;
+        border-bottom: 1px solid var(--line);
       }
       .pass {
         display: flex;
         justify-content: center;
-        gap: 10px;
-        min-height: 44px;
+        gap: 8px;
+        min-height: 48px;
+        flex-wrap: wrap;
       }
       .pending {
         text-align: center;
@@ -298,8 +325,8 @@
       .slot {
         position: relative;
         z-index: 1;
-        min-width: 46px;
-        height: 44px;
+        min-width: 48px;
+        height: 46px;
         padding: 0 6px;
         display: grid;
         place-items: center;
@@ -308,7 +335,7 @@
         color: transparent;
         background: var(--panel);
         border: 1px solid transparent;
-        border-radius: 8px;
+        border-radius: 6px;
       }
       .slot.filled {
         color: var(--ink);
@@ -319,7 +346,7 @@
       .slot.active {
         color: var(--mark);
         border-color: var(--mark);
-        background: rgba(111, 179, 164, 0.1);
+        background: var(--mark-soft);
       }
       .slot.bad {
         color: #e08a7a;
@@ -327,60 +354,63 @@
         animation: shake 0.42s ease;
       }
       .pass.over .slot.filled:not(.extra) {
-        border-color: #3d4a58;
+        border-color: var(--console-edge);
         color: var(--mute);
       }
       .slot.extra {
         color: var(--sand);
-        border-color: rgba(196, 164, 106, 0.45);
-        background: rgba(196, 164, 106, 0.1);
+        border-color: rgba(224, 160, 111, 0.45);
+        background: var(--sand-soft);
       }
 
       /* keys = one piano console */
       .console {
         background: var(--console);
         border: 1px solid var(--console-edge);
-        border-radius: 16px;
-        padding: 8px;
-        margin-bottom: 12px;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 16px;
+        box-shadow: inset 0 1px rgba(255, 255, 255, 0.035), 0 12px 28px rgba(0, 0, 0, 0.12);
         animation: rise-in 0.5s ease 0.06s both;
       }
       .keys {
         display: grid;
         grid-template-columns: repeat(6, 1fr);
-        gap: 4px;
+        gap: 6px;
       }
       .key {
         appearance: none;
         border: 1px solid var(--console-edge);
         background: var(--key);
         color: var(--ink);
-        border-radius: 10px;
-        padding: 12px 2px 10px;
+        border-radius: 6px;
+        padding: 14px 4px 12px;
         cursor: pointer;
         transition: transform 0.08s, background 0.12s, color 0.12s, border-color 0.12s;
         font-family: var(--font-ui);
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 6px;
-        min-height: 74px;
+        gap: 9px;
+        min-height: 82px;
+        box-shadow: inset 0 1px rgba(255, 255, 255, 0.045), 0 3px 0 rgba(0, 0, 0, 0.12);
       }
       .key:hover {
-        border-color: #3d4a58;
+        border-color: var(--console-edge);
         background: var(--key-top);
       }
       .key:active,
       .key.pressed {
         transform: translateY(1px);
-        background: #1b232c;
+        background: #1e2921;
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.18);
       }
       .key.mod {
         background: var(--panel2);
         color: var(--mute);
       }
       .key.mod .k {
-        color: rgba(232, 238, 243, 0.4);
+        color: rgba(237, 240, 230, 0.42);
       }
       .key.mod.armed,
       .keys.armed .key.mod {
@@ -390,7 +420,7 @@
       }
       .keys.armed .key[data-letter] {
         color: var(--sand);
-        border-color: rgba(196, 164, 106, 0.45);
+        border-color: rgba(224, 160, 111, 0.45);
       }
       .key .ico {
         width: 26px;
@@ -452,11 +482,11 @@
         display: block;
       }
       .btn:hover {
-        border-color: #3d4a58;
+        border-color: var(--console-edge);
         background: var(--key-top);
       }
       .btn:active {
-        background: #1b232c;
+        background: #172019;
       }
       .hint {
         margin-top: 8px;
@@ -466,7 +496,50 @@
         min-height: 1.2em;
       }
 
-      @media (max-width: 480px) {
+      @media (max-width: 1100px) {
+        html,
+        body {
+          height: auto;
+          min-height: 100%;
+          overflow: auto;
+        }
+        .shell {
+          height: auto;
+          min-height: 100dvh;
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: auto minmax(300px, 1fr) auto;
+          gap: 8px;
+          padding:
+            max(18px, env(safe-area-inset-top))
+            max(24px, env(safe-area-inset-right))
+            max(22px, env(safe-area-inset-bottom))
+            max(24px, env(safe-area-inset-left));
+        }
+        .top {
+          grid-column: 1;
+          grid-row: 1;
+          padding-bottom: 14px;
+        }
+        .stage {
+          grid-column: 1;
+          grid-row: 2;
+          margin: 8px 0 16px;
+        }
+        .play-foot {
+          grid-column: 1;
+          grid-row: 3;
+          width: min(560px, 100%);
+          justify-self: center;
+          margin-bottom: 8px;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .shell {
+          grid-template-rows: auto minmax(260px, 1fr) auto;
+          padding-left: max(16px, env(safe-area-inset-left));
+          padding-right: max(16px, env(safe-area-inset-right));
+        }
         .keys {
           grid-template-columns: repeat(3, 1fr);
         }
@@ -475,7 +548,39 @@
           align-items: center;
         }
         .console {
-          border-radius: 14px;
+          border-radius: 7px;
+        }
+        .boards {
+          gap: 14px;
+        }
+        .board-wrap {
+          padding: 14px;
+        }
+        .board-wrap.flash::before {
+          inset: 14px;
+        }
+        .top-status {
+          margin-right: 8px;
+          gap: 8px;
+          font-size: 0.66rem;
+        }
+        .pass {
+          gap: 5px;
+        }
+        .slot {
+          min-width: 38px;
+          height: 40px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
         }
       }
 
@@ -567,18 +672,19 @@
         pointer-events: none;
       }
       .cover {
-        width: min(480px, 100%);
+        width: min(580px, 100%);
         text-align: center;
       }
       .cover .wordmark {
         margin: 0 auto;
-        gap: 8px;
+        gap: 10px;
       }
       .cover .wordmark .ch {
-        width: clamp(44px, 11vw, 62px);
-        height: clamp(44px, 11vw, 62px);
-        font-size: clamp(1.15rem, 3.6vw, 1.65rem);
-        border-radius: 12px;
+        width: 70px;
+        height: 70px;
+        font-size: 1.8rem;
+        border-radius: 7px;
+        box-shadow: 0 7px 0 rgba(0, 0, 0, 0.22);
       }
       .cover .wordmark .ch.shift {
         animation:
@@ -586,7 +692,7 @@
           key-nudge 2.4s ease-in-out 0.8s infinite;
       }
       .cover .tag {
-        margin: 22px 0 0;
+        margin: 26px 0 0;
         font-family: var(--font-ui);
         font-size: 0.95rem;
         font-weight: 600;
@@ -617,10 +723,13 @@
         letter-spacing: 0.28em;
         padding: 14px 34px 14px 40px;
         cursor: pointer;
-        border-radius: 999px;
+        border-radius: 6px;
+        box-shadow: 0 4px 0 var(--mark-deep);
+        transition: transform 0.14s ease, background 0.14s ease;
       }
       .cover button#startBtn:hover {
-        background: #82c7b8;
+        background: #c4d99d;
+        transform: translateY(-1px);
       }
       .cover .ghost {
         appearance: none;
@@ -653,7 +762,7 @@
         width: min(400px, 100%);
         background: var(--panel);
         border: 1px solid var(--console-edge);
-        border-radius: 20px;
+        border-radius: 8px;
         padding: 26px 22px 20px;
         animation: rise-in 0.35s ease both;
       }
@@ -679,7 +788,7 @@
       .help-row .pill {
         width: 48px;
         height: 48px;
-        border-radius: 12px;
+        border-radius: 6px;
         display: grid;
         place-items: center;
         background: var(--key);
@@ -718,10 +827,10 @@
         font-family: var(--font-display);
         font-weight: 700;
         letter-spacing: 0.18em;
-        border-radius: 999px;
+        border-radius: 6px;
       }
       .help-card button:hover {
-        background: #82c7b8;
+        background: #c4d99d;
       }
       .cover .wordmark,
       .cover .tag,
@@ -841,6 +950,10 @@
               />
             </svg>
           </span>
+        </div>
+        <div class="top-status" aria-live="polite">
+          <span>关卡</span>
+          <strong id="levelCount">01 / 23</strong>
         </div>
         <div class="top-actions">
           <button class="icon-btn" id="helpBtn" type="button" title="说明 (?)">?</button>

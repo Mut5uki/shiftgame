@@ -372,6 +372,11 @@
   function updateChrome() {
     const storyEl = document.getElementById("storyLine");
     if (storyEl) storyEl.textContent = "";
+    const levelCount = document.getElementById("levelCount");
+    if (levelCount) {
+      levelCount.textContent =
+        String(levelIndex + 1).padStart(2, "0") + " / " + String(LEVELS.length).padStart(2, "0");
+    }
     const nextBtn = document.getElementById("nextBtn");
     const canNext = won && levelIndex < LEVELS.length - 1;
     nextBtn.classList.toggle("show", canNext);
