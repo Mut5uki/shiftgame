@@ -3,6 +3,7 @@
     cloneBoard,
     boardsEqual,
     applyOp,
+    applyInv,
     applyWord,
     synthId,
     solve,
@@ -66,8 +67,10 @@
   function needsGuide() {
     const L = LEVELS[levelIndex];
     if (!L || won) return false;
+    // 仅前 8 关给软引导；第 9 关起自己认
+    if (levelIndex >= 8) return false;
     if (L.chapter === 1) return true;
-    if (L.chapter === 3 && String(L.teach || "").includes("⇧")) return true;
+    if (teachHasBorrow(L.teach)) return true;
     return false;
   }
 
@@ -112,14 +115,19 @@
     return LEVELS[levelIndex].allowSynth !== false;
   }
 
-  /** Expected solution from level.teach, e.g. "S+H" / "⇧FS". */
+  /** Expected solution: "S H" / "fs" / "fs T" (uppercase=verb, lowercase pair=borrow). */
   function parseTeach(teach) {
+    try {
+      const strokes = window.SHIFT6.parseTeach(teach);
+      return strokes.length ? strokes : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function teachHasBorrow(teach) {
     const t = String(teach || "");
-    if (!t) return null;
-    return t.split("+").map((part) => {
-      if (part.startsWith("⇧") && part.length === 3) return part[1] + ":" + part[2];
-      return part;
-    });
+    return /[shift]{2}/.test(t) || t.includes("⇧") || t.includes(":");
   }
 
   function strokeId(s) {
@@ -139,14 +147,153 @@
     return got.every((s, i) => strokeId(s) === strokeId(exp[i]));
   }
 
-  function isDropStroke(stroke) {
-    const s = String(stroke);
-    if (s === "H") return true;
-    if (s.includes(":")) {
-      const [, b] = s.split(":");
-      return b === "H";
+  function solidsOf(board) {
+    const out = [];
+    const n = board.length;
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        if (board[y][x]) out.push({ x, y });
+      }
     }
-    return false;
+    return out;
+  }
+
+  function stepAnimFields(from, to, letter, opts) {
+    const inv = !!(opts && opts.inv);
+    const n = from.length;
+    if (letter === "H") {
+      return {
+        stepKind: "drop",
+        from,
+        to,
+        tracks: dropTracks(from, to),
+        flash: false,
+        dur: 210,
+      };
+    }
+    if (letter === "I") {
+      return {
+        stepKind: "invert",
+        from,
+        to,
+        flash: true,
+        dur: 180,
+      };
+    }
+    if (letter === "S") {
+      const dx = inv ? 1 : -1;
+      return {
+        stepKind: "morph",
+        morph: "slide",
+        from,
+        to,
+        movers: solidsOf(from).map((p) => ({ x0: p.x, y0: p.y, dx, dy: 0 })),
+        flash: false,
+        dur: 180,
+      };
+    }
+    if (letter === "F") {
+      return {
+        stepKind: "morph",
+        morph: "flip",
+        from,
+        to,
+        movers: solidsOf(from).map((p) => ({
+          x0: p.x,
+          y0: p.y,
+          x1: n - 1 - p.x,
+          y1: p.y,
+        })),
+        flash: false,
+        dur: 200,
+      };
+    }
+    if (letter === "T") {
+      return {
+        stepKind: "morph",
+        morph: "turn",
+        turnDir: inv ? -1 : 1,
+        from,
+        to,
+        movers: solidsOf(from).map((p) => ({ x0: p.x, y0: p.y })),
+        flash: false,
+        dur: 240,
+      };
+    }
+    return {
+      stepKind: "cut",
+      from,
+      to,
+      flash: false,
+      dur: 140,
+    };
+  }
+
+  /** 借向 ⇧AB：依次播放 A⁻¹ → B → A */
+  function playBorrowAnim(from, a, b, finalTo) {
+    const mid1 = applyInv(cloneBoard(from), a);
+    const mid2 = applyOp(mid1, b);
+    const steps = [
+      { from: cloneBoard(from), to: mid1, letter: a, tag: "A⁻¹", inv: true },
+      { from: mid1, to: mid2, letter: b, tag: "B", inv: false },
+      { from: mid2, to: finalTo, letter: a, tag: "A", inv: false },
+    ];
+    anim = {
+      kind: "borrow",
+      a,
+      b,
+      steps,
+      index: 0,
+      t0: performance.now(),
+      holdMs: 70,
+      ...stepAnimFields(steps[0].from, steps[0].to, steps[0].letter, { inv: true }),
+    };
+    flashLetter(a);
+    updatePendingBorrow(0);
+  }
+
+  function updatePendingBorrow(index) {
+    if (!pendingEl) return;
+    if (!anim || anim.kind !== "borrow") return;
+    pendingEl.classList.add("show");
+    const a = anim.a;
+    const b = anim.b;
+    const chain = [a + "⁻¹", b, a];
+    const marks = chain.map((g, i) => (i === index ? "[" + g + "]" : g));
+    pendingEl.textContent = "⇧ " + a + b + " · " + marks.join(" → ");
+    setHintLine("借用展开：" + marks.join(" → "));
+  }
+
+  function advanceBorrowAnim() {
+    if (!anim || anim.kind !== "borrow") return false;
+    board = anim.to;
+    boardWrap.classList.remove("flash");
+    const next = anim.index + 1;
+    if (next >= anim.steps.length) {
+      anim = null;
+      if (pendingEl) {
+        pendingEl.textContent = "";
+        pendingEl.classList.remove("show");
+      }
+      setHintLine("");
+      updateChrome();
+      evaluate();
+      return true;
+    }
+    const step = anim.steps[next];
+    flashLetter(step.letter);
+    anim = {
+      kind: "borrow",
+      a: anim.a,
+      b: anim.b,
+      steps: anim.steps,
+      index: next,
+      t0: performance.now(),
+      holdMs: 70,
+      ...stepAnimFields(step.from, step.to, step.letter, { inv: !!step.inv }),
+    };
+    updatePendingBorrow(next);
+    return true;
   }
 
   function dropTracks(from, to) {
@@ -191,15 +338,23 @@
     ctx.stroke();
 
     function paintCell(x, y, fill) {
-      const px = ox + x * cell + gap;
-      const py = oy + y * cell + gap;
-      const cw = cell - gap * 2;
-      const ch = cell - gap * 2;
+      paintSolid(x, y, fill ? 1 : 0);
+    }
+
+    function paintSolid(xFrac, yFrac, fillAmt, scale) {
+      const s = scale == null ? 1 : scale;
+      if (s <= 0.02 && fillAmt) return;
+      const cw0 = cell - gap * 2;
+      const ch0 = cell - gap * 2;
+      const cw = cw0 * (fillAmt ? s : 1);
+      const ch = ch0 * (fillAmt ? s : 1);
+      const px = ox + xFrac * cell + gap + (cw0 - cw) / 2;
+      const py = oy + yFrac * cell + gap + (ch0 - ch) / 2;
       const r = Math.min(3, cw * 0.12);
-      roundRect(ctx, px, py, cw, ch, r);
-      ctx.fillStyle = fill ? c1 : c0;
+      roundRect(ctx, px, py, Math.max(0.5, cw), Math.max(0.5, ch), r);
+      ctx.fillStyle = fillAmt ? c1 : c0;
       ctx.fill();
-      if (fill) {
+      if (fillAmt) {
         ctx.strokeStyle = ink;
         ctx.lineWidth = 1;
         ctx.stroke();
@@ -207,24 +362,20 @@
     }
 
     function paintAt(x, yFrac, fill) {
-      const px = ox + x * cell + gap;
-      const py = oy + yFrac * cell + gap;
-      const cw = cell - gap * 2;
-      const ch = cell - gap * 2;
-      const r = Math.min(3, cw * 0.12);
-      roundRect(ctx, px, py, cw, ch, r);
-      ctx.fillStyle = fill ? c1 : c0;
-      ctx.fill();
-      if (fill) {
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
+      paintSolid(x, yFrac, fill ? 1 : 0, 1);
     }
 
-    function paintGhosts() {
+    function paintWrapped(x, y, fill) {
+      paintAt(x, y, fill);
+      if (x < 0) paintAt(x + n, y, fill);
+      else if (x > n - 1) paintAt(x - n, y, fill);
+      if (y < 0) paintAt(x, y + n, fill);
+      else if (y > n - 1) paintAt(x, y - n, fill);
+    }
+
+    function paintGhosts(occupancy) {
       if (!opts.ghostGoal) return;
-      const ring = Math.max(1.5, cell * 0.035);
+      const ring = Math.max(1.8, cell * 0.045);
       for (let y = 0; y < n; y++) {
         for (let x = 0; x < n; x++) {
           if (!opts.ghostGoal[y][x]) continue;
@@ -233,18 +384,24 @@
           const cw = cell - gap * 2;
           const ch = cell - gap * 2;
           const r = Math.min(3, cw * 0.12);
-          roundRect(
-            ctx,
-            px + ring * 0.4,
-            py + ring * 0.4,
-            cw - ring * 0.8,
-            ch - ring * 0.8,
-            Math.max(1.2, r - 1)
-          );
+          const occ = occupancy ? occupancy[y][x] : data[y][x];
+          if (!occ) {
+            roundRect(ctx, px, py, cw, ch, r);
+            ctx.fillStyle = css("--ghost");
+            ctx.fill();
+          }
+          const inset = ring * 0.45;
+          roundRect(ctx, px + inset, py + inset, cw - inset * 2, ch - inset * 2, Math.max(1, r - 1));
           ctx.strokeStyle = ghostRing;
           ctx.lineWidth = ring;
           ctx.stroke();
         }
+      }
+    }
+
+    function paintEmptyGrid() {
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) paintCell(x, y, false);
       }
     }
 
@@ -255,9 +412,7 @@
 
     if (opts.dropAnim) {
       const { tracks, t, from } = opts.dropAnim;
-      for (let y = 0; y < n; y++) {
-        for (let x = 0; x < n; x++) paintCell(x, y, false);
-      }
+      paintEmptyGrid();
       const moving = new Set(tracks.map((tr) => tr.x + "," + tr.y0));
       for (let y = 0; y < n; y++) {
         for (let x = 0; x < n; x++) {
@@ -268,12 +423,52 @@
         const y = tr.y0 + (tr.y1 - tr.y0) * t;
         paintAt(tr.x, y, true);
       }
+      paintGhosts(data);
+    } else if (opts.morphAnim) {
+      const m = opts.morphAnim;
+      const t = m.t;
+      paintEmptyGrid();
+      if (m.morph === "slide") {
+        for (const mv of m.movers) {
+          paintWrapped(mv.x0 + mv.dx * t, mv.y0 + (mv.dy || 0) * t, true);
+        }
+      } else if (m.morph === "flip") {
+        for (const mv of m.movers) {
+          paintAt(mv.x0 + (mv.x1 - mv.x0) * t, mv.y0 + (mv.y1 - mv.y0) * t, true);
+        }
+      } else if (m.morph === "turn") {
+        const c = (n - 1) / 2;
+        const ang = (Math.PI / 2) * m.turnDir * t;
+        const cos = Math.cos(ang);
+        const sin = Math.sin(ang);
+        for (const mv of m.movers) {
+          const dx = mv.x0 - c;
+          const dy = mv.y0 - c;
+          const x = c + dx * cos - dy * sin;
+          const y = c + dx * sin + dy * cos;
+          paintAt(x, y, true);
+        }
+      }
+      paintGhosts(m.to || data);
+    } else if (opts.invertAnim) {
+      const { from, to, t } = opts.invertAnim;
+      paintEmptyGrid();
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          const a = from[y][x];
+          const b = to[y][x];
+          if (a && b) paintSolid(x, y, 1, 1);
+          else if (a) paintSolid(x, y, 1, 1 - t);
+          else if (b) paintSolid(x, y, 1, t);
+        }
+      }
+      paintGhosts(t < 0.5 ? from : to);
     } else {
       for (let y = 0; y < n; y++) {
         for (let x = 0; x < n; x++) paintCell(x, y, data[y][x]);
       }
+      paintGhosts();
     }
-    paintGhosts();
     ctx.restore();
 
     if (opts.particles) {
@@ -294,8 +489,9 @@
     const room = Math.min(window.innerWidth - 120, window.innerHeight - 340);
     const base = Math.max(220, Math.min(400, Math.floor(room)));
     if (n <= 3) return base;
-    if (n === 4) return Math.min(base + 40, 440);
-    return Math.min(base + 80, 480);
+    // 大盘略放大画布，但限制上限以免撑破布局
+    const bump = Math.min(160, (n - 3) * 40);
+    return Math.min(base + bump, Math.max(base, Math.floor(room)));
   }
 
   function spawnBurst() {
@@ -329,22 +525,44 @@
   function render() {
     let data = board;
     let dropAnim = null;
+    let morphAnim = null;
+    let invertAnim = null;
     if (anim) {
-      const raw = Math.min(1, (performance.now() - anim.t0) / anim.dur);
-      const t = ease(raw);
-      if (raw >= 1) {
+      const holdMs = anim.kind === "borrow" ? anim.holdMs || 0 : 0;
+      const moveEnd = anim.t0 + anim.dur;
+      const holdEnd = moveEnd + holdMs;
+      const now = performance.now();
+      if (anim.kind === "borrow" && now >= holdEnd) {
+        advanceBorrowAnim();
+        data = board;
+      } else if (anim.kind !== "borrow" && now >= moveEnd) {
         board = anim.to;
         data = board;
         anim = null;
         boardWrap.classList.remove("flash");
         updateChrome();
         evaluate();
-      } else if (anim.kind === "drop") {
-        dropAnim = { tracks: anim.tracks, t, from: anim.from };
-        data = anim.to;
       } else {
-        data = raw < 0.45 ? anim.from : anim.to;
-        if (anim.flash && raw > 0.25 && raw < 0.55) boardWrap.classList.add("flash");
+        const raw = now >= moveEnd ? 1 : Math.min(1, (now - anim.t0) / anim.dur);
+        const t = ease(raw);
+        data = anim.to;
+        if (anim.stepKind === "drop" || anim.kind === "drop") {
+          dropAnim = { tracks: anim.tracks, t, from: anim.from };
+        } else if (anim.stepKind === "morph") {
+          morphAnim = {
+            morph: anim.morph,
+            movers: anim.movers,
+            turnDir: anim.turnDir || 1,
+            t,
+            to: anim.to,
+          };
+        } else if (anim.stepKind === "invert") {
+          invertAnim = { from: anim.from, to: anim.to, t };
+          if (anim.flash && raw > 0.2 && raw < 0.65) boardWrap.classList.add("flash");
+        } else {
+          data = raw < 0.45 ? anim.from : anim.to;
+          if (anim.flash && raw > 0.25 && raw < 0.55) boardWrap.classList.add("flash");
+        }
       }
     }
     tickParticles();
@@ -353,7 +571,14 @@
       boardCv.width = size;
       boardCv.height = size;
     }
-    drawBoard(bctx, boardCv, data, { ghostGoal: goal, pad: 10, particles, dropAnim });
+    drawBoard(bctx, boardCv, data, {
+      ghostGoal: goal,
+      pad: 10,
+      particles,
+      dropAnim,
+      morphAnim,
+      invertAnim,
+    });
     const gs = Math.max(72, Math.min(110, 18 * goal.length + 36));
     if (goalCv.width !== gs) {
       goalCv.width = gs;
@@ -387,6 +612,10 @@
 
   function updatePending() {
     if (!pendingEl) return;
+    if (anim && anim.kind === "borrow") {
+      updatePendingBorrow(anim.index || 0);
+      return;
+    }
     if (!synth) {
       pendingEl.textContent = "";
       pendingEl.classList.remove("show");
@@ -394,9 +623,9 @@
     }
     pendingEl.classList.add("show");
     if (synth.stage === 1) {
-      pendingEl.textContent = "⇧ _ _";
+      pendingEl.textContent = "⇧ → ? → ?";
     } else {
-      pendingEl.textContent = "⇧ " + synth.a + " _";
+      pendingEl.textContent = "⇧ " + synth.a + " → ?";
     }
   }
 
@@ -476,8 +705,11 @@
   }
 
   function closeLevelSelect() {
-    Audio.ui();
+    try {
+      if (Audio) Audio.ui();
+    } catch (e) {}
     const el = document.getElementById("levelSelect");
+    if (!el) return;
     el.classList.add("hidden");
     el.setAttribute("aria-hidden", "true");
   }
@@ -509,7 +741,9 @@
   }
 
   function enterLevel(i) {
-    Audio.enter();
+    try {
+      if (Audio) Audio.enter();
+    } catch (e) {}
     closeLevelSelect();
     const cover = document.getElementById("cover");
     if (cover) {
@@ -570,7 +804,7 @@
     particles = [];
     setSynth(null);
     boardWrap.classList.remove("shake", "flash", "ok");
-    document.getElementById("hintLine").textContent = "";
+    setHintLine("");
     const boards = document.getElementById("boards");
     if (boards) {
       boards.style.animation = "none";
@@ -583,12 +817,18 @@
 
   function commitStroke(stroke, flash) {
     moves.push(stroke);
-    document.getElementById("hintLine").textContent = "";
+    setHintLine("");
     Audio.click(stroke);
     const from = cloneBoard(board);
     const to = applyOp(from, stroke);
-    playAnim(from, to, flash, isDropStroke(stroke));
-    updateChrome();
+    if (String(stroke).includes(":")) {
+      const [a, b] = String(stroke).split(":");
+      updateChrome();
+      playBorrowAnim(from, a, b, to);
+    } else {
+      playAnim(from, to, stroke);
+      updateChrome();
+    }
   }
 
   function onLetter(letter) {
@@ -622,8 +862,7 @@
     spawnBurst();
     Audio.success();
     if (levelIndex >= LEVELS.length - 1) Audio.unlock();
-    document.getElementById("hintLine").textContent =
-      levelIndex >= LEVELS.length - 1 ? "全部归位。" : "";
+    setHintLine(levelIndex >= LEVELS.length - 1 ? "全部归位。" : "");
     updateChrome();
   }
 
@@ -633,8 +872,7 @@
     const boardOk = boardsEqual(board, goal);
     if (moves.length > L.len) {
       if (boardOk) {
-        document.getElementById("hintLine").textContent =
-          "形态对了，但超出 " + L.len + " 步，不能过关。";
+        setHintLine("形态对了，但超出 " + L.len + " 步，不能过关。");
         Audio.over();
       }
       return;
@@ -649,7 +887,7 @@
     Audio.fail();
     boardWrap.classList.add("shake");
     passRoot.querySelectorAll(".slot").forEach((s) => s.classList.add("bad"));
-    document.getElementById("hintLine").textContent = "未归位。可继续推演，或撤销重来。";
+    setHintLine("未归位。可继续推演，或撤销重来。");
     locked = true;
     setTimeout(() => {
       boardWrap.classList.remove("shake");
@@ -659,20 +897,13 @@
     }, 520);
   }
 
-  function playAnim(from, to, flash, drop) {
-    if (drop) {
-      anim = {
-        kind: "drop",
-        from,
-        to,
-        tracks: dropTracks(from, to),
-        flash: false,
-        t0: performance.now(),
-        dur: 280,
-      };
-    } else {
-      anim = { kind: "cut", from, to, flash: !!flash, t0: performance.now(), dur: 160 };
-    }
+  function playAnim(from, to, stroke) {
+    const letter = String(stroke);
+    anim = {
+      kind: letter === "H" ? "drop" : "step",
+      t0: performance.now(),
+      ...stepAnimFields(from, to, letter, { inv: false }),
+    };
   }
 
   function flashLetter(letter) {
@@ -683,7 +914,9 @@
   }
 
   function undo() {
-    if (anim || won || locked) return;
+    if (anim) return;
+    // 过关后仍可撤销；失败抖动锁定期间除外
+    if (locked && !won) return;
     if (synth) {
       Audio.ui();
       setSynth(null);
@@ -692,9 +925,11 @@
     }
     if (!moves.length) return;
     Audio.undo();
+    won = false;
+    locked = false;
     moves.pop();
     board = moves.length ? applyWord(cloneBoard(startBoard), moves) : cloneBoard(startBoard);
-    document.getElementById("hintLine").textContent = "";
+    setHintLine("");
     boardWrap.classList.remove("ok");
     updateChrome();
     render();
@@ -702,41 +937,61 @@
   }
 
   function reset() {
-    if (anim || won) return;
+    if (anim) return;
     Audio.reset();
+    won = false;
+    locked = false;
     moves = [];
     board = cloneBoard(startBoard);
     anim = null;
     setSynth(null);
-    document.getElementById("hintLine").textContent = "";
+    setHintLine("");
     boardWrap.classList.remove("shake", "ok");
     updateChrome();
     render();
   }
 
-  function hint() {
-    if (won || locked) return;
+  function setHintLine(text, asNext) {
+    const el = document.getElementById("hintLine");
+    if (!el) return;
+    el.textContent = text || "";
+    el.classList.toggle("next-is", !!asNext && !!text);
+  }
+
+  /** 从当前盘求下一步；若仍贴着 teach 路径则优先用 teach。 */
+  function nextHintStroke() {
     const L = LEVELS[levelIndex];
     const ops = allowedOps();
     const withSynth = synthAllowed();
-    const full = solve(startBoard, goal, L.len, ops, 1, withSynth);
-    if (!full) {
+    const expected = expectedMoves();
+    if (expected && moves.length < expected.length) {
+      let match = true;
+      for (let i = 0; i < moves.length; i++) {
+        if (strokeId(moves[i]) !== strokeId(expected[i])) {
+          match = false;
+          break;
+        }
+      }
+      if (match) return strokeId(expected[moves.length]);
+    }
+    const maxD = Math.max(1, L.len);
+    for (let d = 1; d <= maxD; d++) {
+      const sol = solve(board, goal, d, ops, 1, withSynth);
+      if (sol && sol.length) return strokeId(sol[0]);
+    }
+    return null;
+  }
+
+  function hint() {
+    if (won || locked || anim) return;
+    const stroke = nextHintStroke();
+    if (!stroke) {
       Audio.ui();
-      document.getElementById("hintLine").textContent = "提示：可清空后重试。";
+      setHintLine("next is …");
       return;
     }
     Audio.hint();
-    const expected = expectedMoves() || full.map(strokeId);
-    const idx = Math.min(moves.length, expected.length - 1);
-    const stroke = strokeId(expected[idx]);
-    let tip;
-    if (stroke.includes(":")) {
-      const [a, b] = stroke.split(":");
-      tip = `第 ${idx + 1} 步试 ⇧${a}${b}`;
-    } else {
-      tip = `第 ${idx + 1} 步试 ${stroke}`;
-    }
-    document.getElementById("hintLine").textContent = "提示：" + tip;
+    setHintLine("next is " + glyphWord(stroke), true);
   }
 
   function nextLevel() {
@@ -840,20 +1095,23 @@
     if (!m) Audio.ui();
   });
   document.getElementById("startBtn").addEventListener("click", () => {
-    Audio.unlockCtx();
-    Audio.startBed();
-    Audio.enter();
     const cover = document.getElementById("cover");
     cover.classList.add("hidden");
     cover.setAttribute("aria-hidden", "true");
+    try {
+      if (Audio) {
+        Audio.unlockCtx();
+        Audio.startBed();
+        Audio.enter();
+      }
+    } catch (e) {}
     openLevelSelect(false);
   });
   const mapBtn = document.getElementById("mapBtn");
   if (mapBtn) {
     mapBtn.addEventListener("click", () => {
-      if (!inPlay) return;
       if (document.getElementById("cover") && !document.getElementById("cover").classList.contains("hidden")) return;
-      openLevelSelect(true);
+      openLevelSelect(!!inPlay);
     });
   }
   const selectClose = document.getElementById("selectClose");

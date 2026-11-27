@@ -1,8 +1,13 @@
 /**
  * SHIFT engine
  * Verbs: S slide, H hit/drop, I invert, F flip-LR, T turn-CW
- * Shift synthesis: ⇧ A B => A ∘ B ∘ A⁻¹
- * H formal inverse = rise (pack up); true drop is not invertible.
+ * Synthesis: A ∘ B ∘ A⁻¹
+ *
+ * Teach notation:
+ *   Uppercase single  S H I F T     → base verb
+ *   Lowercase pair    fs th …        → borrow / conjugate (⇧ F S)
+ *   Join with spaces  S H  fs T
+ * Legacy + / ⇧FS / F:S still accepted by parseTeach.
  */
 
 function cloneBoard(b) {
@@ -107,12 +112,105 @@ function synthId(a, b) {
   return a + ":" + b;
 }
 
+const LETTER_SET = new Set(LETTERS);
+
 function glyphStroke(stroke) {
   if (String(stroke).includes(":")) {
     const [a, b] = stroke.split(":");
-    return "⇧" + a + b;
+    return String(a).toLowerCase() + String(b).toLowerCase();
   }
   return stroke;
+}
+
+/** Parse teach string → stroke ids ("S" or "F:S"). */
+function parseTeach(teach) {
+  const raw = String(teach || "").trim();
+  if (!raw) return [];
+  const out = [];
+
+  function pushSynth(a, b) {
+    a = String(a).toUpperCase();
+    b = String(b).toUpperCase();
+    if (!LETTER_SET.has(a) || !LETTER_SET.has(b)) throw new Error("bad synth " + a + b);
+    out.push(synthId(a, b));
+  }
+
+  function pushLetter(ch) {
+    const L = String(ch).toUpperCase();
+    if (!LETTER_SET.has(L)) throw new Error("bad letter " + ch);
+    out.push(L);
+  }
+
+  // Split on spaces / + / · into tokens, then parse each token
+  const parts = raw.split(/[\s+·]+/).filter(Boolean);
+  if (parts.length > 1 || /[\s+·]/.test(raw)) {
+    for (const part of parts) {
+      const p = part.trim();
+      if (!p) continue;
+      if (p.includes(":")) {
+        const [a, b] = p.split(":");
+        pushSynth(a, b);
+      } else if (p.startsWith("⇧") && p.length === 3) {
+        pushSynth(p[1], p[2]);
+      } else if (/^[SHIFT]$/i.test(p)) {
+        pushLetter(p);
+      } else if (/^[shift]{2}$/.test(p)) {
+        pushSynth(p[0], p[1]);
+      } else if (/^[SHIFT]{2}$/.test(p)) {
+        pushLetter(p[0]);
+        pushLetter(p[1]);
+      } else {
+        throw new Error("bad teach part " + p);
+      }
+    }
+    return out;
+  }
+
+  // Single token compact scan: S, fs, ⇧FS, F:S, SH
+  const token = parts[0] || raw;
+  let i = 0;
+  while (i < token.length) {
+    const c = token[i];
+    if (c === "⇧" && i + 2 < token.length) {
+      pushSynth(token[i + 1], token[i + 2]);
+      i += 3;
+      continue;
+    }
+    if (LETTER_SET.has(c.toUpperCase()) && token[i + 1] === ":" && i + 2 < token.length) {
+      pushSynth(c, token[i + 2]);
+      i += 3;
+      continue;
+    }
+    if (/[shift]/.test(c) && c === c.toLowerCase()) {
+      if (i + 1 >= token.length) throw new Error("borrow needs two letters");
+      const d = token[i + 1];
+      if (!/[shift]/.test(d) || d !== d.toLowerCase()) throw new Error("borrow pair " + c + d);
+      pushSynth(c, d);
+      i += 2;
+      continue;
+    }
+    if (/[SHIFT]/.test(c)) {
+      pushLetter(c);
+      i++;
+      continue;
+    }
+    throw new Error("bad teach char " + c);
+  }
+  return out;
+}
+
+/** Format strokes → teach notation (S H, fs T). */
+function formatTeach(strokes) {
+  return (strokes || [])
+    .map((s) => {
+      const x = Array.isArray(s) ? s[0] : s;
+      if (String(x).includes(":")) {
+        const [a, b] = String(x).split(":");
+        return a.toLowerCase() + b.toLowerCase();
+      }
+      return String(x).toUpperCase();
+    })
+    .join(" ");
 }
 
 function applyWord(b, word) {
@@ -187,6 +285,8 @@ if (typeof window !== "undefined") {
     allWords,
     glyphWord,
     glyphStroke,
+    parseTeach,
+    formatTeach,
   };
 }
 
@@ -210,6 +310,8 @@ if (typeof module !== "undefined") {
     allWords,
     glyphWord,
     glyphStroke,
+    parseTeach,
+    formatTeach,
     opS,
     opH,
     opI,

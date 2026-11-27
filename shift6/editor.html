@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SHIFT · 盘面</title>
+    <style>
+      :root {
+        --bg: #111713;
+        --ink: #edf0e6;
+        --mute: #9aa394;
+        --mark: #b5cb8e;
+        --line: #344238;
+        --panel: #1a241d;
+        --cell0: #dfd6c3;
+        --cell1: #27352b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      .wrap {
+        width: min(920px, 100%);
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+      .top a {
+        color: var(--mute);
+        text-decoration: none;
+        font-size: 0.9rem;
+      }
+      .top a:hover {
+        color: var(--mark);
+      }
+      .top .spacer {
+        flex: 1;
+      }
+      select,
+      button,
+      input[type="number"],
+      input[type="text"] {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-size: 0.9rem;
+        cursor: pointer;
+      }
+      input[type="number"] {
+        width: 4.2rem;
+        cursor: text;
+        font-variant-numeric: tabular-nums;
+      }
+      input[type="text"] {
+        cursor: text;
+        font-family: ui-monospace, "Cascadia Mono", monospace;
+        letter-spacing: 0.06em;
+      }
+      .expect {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 6px;
+        flex-wrap: wrap;
+      }
+      .expect label {
+        color: var(--mute);
+        font-size: 0.85rem;
+      }
+      .expect input {
+        width: min(280px, 70vw);
+        text-align: center;
+      }
+      button.primary {
+        background: var(--mark);
+        border-color: var(--mark);
+        color: #172019;
+        font-weight: 700;
+      }
+      button:hover {
+        filter: brightness(1.06);
+      }
+      .boards {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 36px;
+        justify-content: center;
+        margin: 28px 0 20px;
+      }
+      .block {
+        text-align: center;
+      }
+      .lbl {
+        margin-bottom: 10px;
+        letter-spacing: 0.28em;
+        color: var(--mark);
+        font-size: 0.85rem;
+        text-indent: 0.28em;
+      }
+      .paint {
+        display: grid;
+        gap: 5px;
+        padding: 12px;
+        background: #e8dfcc;
+        border-radius: 8px;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+      }
+      .paint button {
+        width: var(--cell, 52px);
+        height: var(--cell, 52px);
+        padding: 0;
+        border-radius: 4px;
+        border: 1px solid #c7bda5;
+        background: var(--cell0);
+      }
+      .paint button.on {
+        background: var(--cell1);
+        border-color: #1a241d;
+      }
+      .foot {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        margin-top: 8px;
+      }
+      .status {
+        margin-top: 16px;
+        text-align: center;
+        color: var(--mute);
+        font-size: 0.95rem;
+        min-height: 1.4em;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.04em;
+      }
+      .status.ok {
+        color: var(--mark);
+      }
+      .status.bad {
+        color: #e08a7a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top">
+        <a href="index.html">← 游戏</a>
+        <select id="pick"></select>
+        <button type="button" id="btnAdd">新关</button>
+        <label style="color: var(--mute); font-size: 0.85rem; display: flex; align-items: center; gap: 8px">
+          n×n
+          <input id="size" type="number" min="2" max="12" step="1" value="3" title="边长，2–12" />
+        </label>
+        <span class="spacer"></span>
+        <button type="button" id="btnSolve">求解</button>
+        <button type="button" class="primary" id="btnSave">导出 levels.js</button>
+      </div>
+
+      <div class="boards">
+        <div class="block">
+          <div class="lbl">盘面</div>
+          <div class="paint" id="startPaint"></div>
+          <div class="foot">
+            <button type="button" id="clearStart">清空</button>
+          </div>
+        </div>
+        <div class="block">
+          <div class="lbl">GOAL</div>
+          <div class="paint" id="goalPaint"></div>
+          <div class="foot">
+            <button type="button" id="clearGoal">清空</button>
+            <button type="button" id="copyToGoal">盘面 → GOAL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="expect">
+        <label for="expect">期望解</label>
+        <input id="expect" type="text" placeholder="大写单键 S · 小写借向 fs · 空格连接如 S H / fs T" spellcheck="false" />
+        <button type="button" id="btnGen" title="按期望解生成唯一解盘面">出题</button>
+        <button type="button" id="btnApplyExpect" title="按期望解从盘面算出 GOAL">应用到 GOAL</button>
+      </div>
+
+      <div class="status" id="status">填期望解 → 出题：生成以它为唯一最短解的盘面。</div>
+    </div>
+
+    <script src="engine.js"></script>
+    <script src="levels.js"></script>
+    <script>
+      (() => {
+        const E = window.SHIFT6;
+        const CHAPTERS = window.CHAPTERS || {
+          1: { name: "手法", seal: "一", line: "" },
+          2: { name: "对准", seal: "二", line: "" },
+          3: { name: "借向", seal: "三", line: "" },
+          4: { name: "连落", seal: "※", line: "" },
+        };
+
+        let levels = (window.LEVELS || []).map((L) => ({
+          ...L,
+          start: E.cloneBoard(L.start),
+          goal: E.cloneBoard(L.goal),
+          allowOps: (L.allowOps || E.OP_BASE.slice()).slice(),
+        }));
+        let index = 0;
+
+        function empty(n = 3) {
+          return Array.from({ length: n }, () => Array(n).fill(0));
+        }
+
+        function resizeBoard(board, n) {
+          const out = empty(n);
+          const m = Math.min(n, board.length);
+          for (let y = 0; y < m; y++) {
+            for (let x = 0; x < Math.min(n, board[y].length); x++) out[y][x] = board[y][x] ? 1 : 0;
+          }
+          return out;
+        }
+
+        function cellPx(n) {
+          if (n <= 3) return 52;
+          if (n === 4) return 44;
+          if (n === 5) return 36;
+          if (n <= 8) return 28;
+          return 22;
+        }
+
+        function clampSize(n) {
+          n = Math.round(Number(n) || 3);
+          return Math.max(2, Math.min(12, n));
+        }
+
+        function pretty(b) {
+          return b.map((r) => r.join("")).join(" ");
+        }
+
+        function cur() {
+          return levels[index];
+        }
+
+        function fillPick() {
+          const sel = document.getElementById("pick");
+          sel.innerHTML = "";
+          levels.forEach((L, i) => {
+            const opt = document.createElement("option");
+            opt.value = String(i);
+            const n = L.start.length;
+            opt.textContent = `${String(i + 1).padStart(2, "0")} · ${n}×${n} · ${L.teach || L.title || "—"}`;
+            sel.appendChild(opt);
+          });
+          sel.value = String(index);
+        }
+
+        function paint(el, board) {
+          const n = board.length;
+          const px = cellPx(n);
+          el.style.setProperty("--cell", px + "px");
+          el.style.gridTemplateColumns = `repeat(${n}, ${px}px)`;
+          el.innerHTML = "";
+          for (let y = 0; y < n; y++) {
+            for (let x = 0; x < n; x++) {
+              const b = document.createElement("button");
+              b.type = "button";
+              if (board[y][x]) b.classList.add("on");
+              b.addEventListener("click", () => {
+                board[y][x] ^= 1;
+                paint(el, board);
+              });
+              el.appendChild(b);
+            }
+          }
+        }
+
+        function parseTeach(teach) {
+          try {
+            return E.parseTeach(teach);
+          } catch (e) {
+            return [];
+          }
+        }
+
+        function syncExpect() {
+          const L = cur();
+          document.getElementById("expect").value = L.teach || "";
+        }
+
+        function readExpect() {
+          const L = cur();
+          const teach = document.getElementById("expect").value.trim();
+          L.teach = teach;
+          L.title = teach;
+          const strokes = parseTeach(teach);
+          if (strokes.length) L.len = strokes.length;
+          fillPick();
+        }
+
+        function show() {
+          const L = cur();
+          document.getElementById("size").value = String(L.start.length);
+          paint(document.getElementById("startPaint"), L.start);
+          paint(document.getElementById("goalPaint"), L.goal);
+          syncExpect();
+          fillPick();
+        }
+
+        function setSize(n) {
+          n = clampSize(n);
+          const L = cur();
+          L.start = resizeBoard(L.start, n);
+          L.goal = resizeBoard(L.goal, n);
+          show();
+        }
+
+        function emit() {
+          const lines = [];
+          lines.push(`/**`);
+          lines.push(` * SHIFT levels — edited via editor.html`);
+          lines.push(` */`);
+          lines.push(`function P(pat) {`);
+          lines.push(`  return pat.trim().split(/\\s+/).map((row) => row.split("").map(Number));`);
+          lines.push(`}`);
+          lines.push(``);
+          lines.push(`const CHAPTERS = {`);
+          for (const [id, meta] of Object.entries(CHAPTERS)) {
+            lines.push(
+              `  ${id}: { name: ${JSON.stringify(meta.name)}, seal: ${JSON.stringify(meta.seal)}, line: ${JSON.stringify(
+                meta.line || ""
+              )} },`
+            );
+          }
+          lines.push(`};`);
+          lines.push(``);
+          lines.push(`const LEVELS = [`);
+          let lastCh = null;
+          levels.forEach((L, i) => {
+            // 自动估最短步数（大盘收紧搜索，避免卡死）
+            let len = L.len || 1;
+            try {
+              const n = L.start.length;
+              const ops = L.allowOps && L.allowOps.length ? L.allowOps : E.OP_BASE;
+              const synth = n <= 4 && L.allowSynth !== false;
+              const maxD = n <= 3 ? 6 : n <= 5 ? 5 : 3;
+              for (let d = 1; d <= maxD; d++) {
+                const sol = E.solveExact(L.start, L.goal, d, ops, 1, synth);
+                if (sol) {
+                  len = d;
+                  break;
+                }
+              }
+            } catch (e) {}
+            if (L.chapter !== lastCh) {
+              const meta = CHAPTERS[L.chapter] || { name: "?" };
+              lines.push(`  // ——— ${L.chapter}. ${meta.name} ———`);
+              lastCh = L.chapter;
+            }
+            lines.push(`  {`);
+            lines.push(`    id: ${i + 1},`);
+            lines.push(`    chapter: ${L.chapter || 1},`);
+            lines.push(`    title: ${JSON.stringify(L.teach || L.title || "")},`);
+            lines.push(`    teach: ${JSON.stringify(L.teach || "")},`);
+            lines.push(`    allowOps: ${JSON.stringify(L.allowOps || E.OP_BASE.slice())},`);
+            if (L.allowSynth === false) lines.push(`    allowSynth: false,`);
+            lines.push(`    story: ${JSON.stringify(L.story || "")},`);
+            lines.push(`    start: P("${pretty(L.start)}"),`);
+            lines.push(`    goal: P("${pretty(L.goal)}"),`);
+            lines.push(`    len: ${len},`);
+            lines.push(`  },`);
+          });
+          lines.push(`];`);
+          lines.push(``);
+          lines.push(`if (typeof window !== "undefined") {`);
+          lines.push(`  window.LEVELS = LEVELS;`);
+          lines.push(`  window.CHAPTERS = CHAPTERS;`);
+          lines.push(`}`);
+          lines.push(`if (typeof module !== "undefined") module.exports = { LEVELS, CHAPTERS, P };`);
+          lines.push(``);
+          return lines.join("\n");
+        }
+
+        document.getElementById("pick").addEventListener("change", (e) => {
+          index = Number(e.target.value) || 0;
+          show();
+        });
+
+        const sizeInput = document.getElementById("size");
+        sizeInput.addEventListener("change", () => setSize(sizeInput.value));
+        sizeInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            setSize(sizeInput.value);
+          }
+        });
+
+        document.getElementById("btnAdd").addEventListener("click", () => {
+          const prev = cur();
+          const n = (prev && prev.start && prev.start.length) || 3;
+          levels.push({
+            id: levels.length + 1,
+            chapter: (prev && prev.chapter) || 2,
+            title: "新关",
+            teach: "",
+            allowOps: E.OP_BASE.slice(),
+            story: "",
+            start: empty(n),
+            goal: empty(n),
+            len: 1,
+          });
+          index = levels.length - 1;
+          show();
+          document.getElementById("status").textContent = "已加一关，画盘面和 GOAL 即可。";
+        });
+
+        document.getElementById("clearStart").addEventListener("click", () => {
+          cur().start = empty(cur().start.length);
+          show();
+        });
+        document.getElementById("clearGoal").addEventListener("click", () => {
+          cur().goal = empty(cur().goal.length);
+          show();
+        });
+        document.getElementById("copyToGoal").addEventListener("click", () => {
+          cur().goal = E.cloneBoard(cur().start);
+          show();
+        });
+
+        function setStatus(msg, kind) {
+          const el = document.getElementById("status");
+          el.textContent = msg;
+          el.className = "status" + (kind ? " " + kind : "");
+        }
+
+        function strokeGlyph(s) {
+          return E.glyphStroke(Array.isArray(s) ? s[0] : s);
+        }
+
+        function autoSolve() {
+          const L = cur();
+          if (E.boardsEqual(L.start, L.goal)) {
+            setStatus("已经是目标，无需操作。", "ok");
+            L.len = 0;
+            L.teach = "";
+            return;
+          }
+          const n = L.start.length;
+          const ops = L.allowOps && L.allowOps.length ? L.allowOps : E.OP_BASE;
+          // 大盘先关合成，避免状态爆炸；再不行加深 / 开合成重试
+          const plans = [];
+          if (n <= 3) {
+            plans.push({ depth: 8, synth: true }, { depth: 10, synth: true });
+          } else if (n <= 5) {
+            plans.push({ depth: 6, synth: false }, { depth: 8, synth: false }, { depth: 6, synth: true });
+          } else {
+            plans.push({ depth: 4, synth: false }, { depth: 5, synth: false }, { depth: 4, synth: true });
+          }
+
+          setStatus("求解中…");
+          // 让出一帧再算，避免按钮卡住无反馈
+          requestAnimationFrame(() => {
+            let sol = null;
+            let used = null;
+            const t0 = performance.now();
+            for (const p of plans) {
+              sol = E.solve(L.start, L.goal, p.depth, ops, 1, p.synth);
+              if (sol) {
+                used = p;
+                break;
+              }
+            }
+            const ms = Math.round(performance.now() - t0);
+            if (!sol) {
+              setStatus(`未找到解（已试深度 ${plans.map((p) => p.depth).join("/")}，${ms}ms）`, "bad");
+              return;
+            }
+            const strokes = sol.map((w) => (Array.isArray(w) ? w[0] : w));
+            const glyphs = strokes.map(strokeGlyph).join(" · ");
+            L.len = strokes.length;
+            L.teach = E.formatTeach(strokes);
+            L.title = L.teach;
+            if (used && used.synth === false) L.allowSynth = false;
+            syncExpect();
+            fillPick();
+            setStatus(`解 ${L.len} 步：${glyphs}（${ms}ms）`, "ok");
+          });
+        }
+
+        document.getElementById("btnSolve").addEventListener("click", autoSolve);
+
+        document.getElementById("expect").addEventListener("change", () => {
+          readExpect();
+          setStatus(`期望解已设为 ${cur().teach || "（空）"}`);
+        });
+        document.getElementById("expect").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            readExpect();
+            setStatus(`期望解已设为 ${cur().teach || "（空）"}`);
+          }
+        });
+
+        document.getElementById("btnApplyExpect").addEventListener("click", () => {
+          readExpect();
+          const L = cur();
+          const teach = parseTeach(L.teach);
+          if (!teach.length) return setStatus("先填写期望解", "bad");
+          try {
+            L.goal = E.applyWord(L.start, teach);
+            L.len = teach.length;
+            show();
+            setStatus(`已用 ${L.teach} 从盘面生成 GOAL`, "ok");
+          } catch (err) {
+            setStatus("期望解无效：" + err, "bad");
+          }
+        });
+
+        function opsFromTeach(teach) {
+          const letters = new Set();
+          for (const s of teach) {
+            if (String(s).includes(":")) {
+              const [a, b] = String(s).split(":");
+              letters.add(a);
+              letters.add(b);
+            } else letters.add(String(s));
+          }
+          return E.LETTERS.filter((x) => letters.has(x));
+        }
+
+        function solStrokes(sol) {
+          return sol.map((w) => (Array.isArray(w) ? w[0] : w));
+        }
+
+        function strokesEq(a, b) {
+          if (a.length !== b.length) return false;
+          return a.every((s, i) => String(s) === String(b[i]));
+        }
+
+        /** 收集至多 limit 条长度为 len 的解 */
+        function findSolutions(start, goal, len, ops, synth, limit) {
+          if (len <= 0) return E.boardsEqual(start, goal) ? [[]] : [];
+          const strokes = E.allStrokes(ops, synth);
+          const out = [];
+          const q = [{ b: start, moves: [] }];
+          const seen = new Set([E.boardKey(start)]);
+          let qi = 0;
+          while (qi < q.length && out.length < limit) {
+            const { b, moves } = q[qi++];
+            if (moves.length >= len) continue;
+            for (const s of strokes) {
+              const nb = E.applyOp(b, s);
+              const k = E.boardKey(nb);
+              const nm = moves.concat([s]);
+              if (nm.length === len) {
+                if (E.boardsEqual(nb, goal)) {
+                  out.push(nm);
+                  if (out.length >= limit) return out;
+                }
+                continue;
+              }
+              if (seen.has(k)) continue;
+              seen.add(k);
+              q.push({ b: nb, moves: nm });
+            }
+          }
+          return out;
+        }
+
+        /** @returns {{ok:boolean, sols:string[][]}} sols=全部同长度最短解 */
+        function gradeTeach(start, goal, teach, ops, synth) {
+          const len = teach.length;
+          if (E.boardsEqual(start, goal)) return { ok: false, sols: [] };
+          if (!E.boardsEqual(E.applyWord(start, teach), goal)) return { ok: false, sols: [] };
+          if (len > 1) {
+            const short = E.solve(start, goal, len - 1, ops, 1, synth);
+            if (short) return { ok: false, sols: [] };
+          }
+          const sols = findSolutions(start, goal, len, ops, synth, 12);
+          const hasTeach = sols.some((s) => strokesEq(s, teach));
+          if (!hasTeach) return { ok: false, sols: [] };
+          return { ok: true, sols };
+        }
+
+        function randomBoard(n, solids) {
+          const b = empty(n);
+          const cells = n * n;
+          const count = Math.max(1, Math.min(cells - 1, solids | 0));
+          const idx = Array.from({ length: cells }, (_, i) => i);
+          for (let i = idx.length - 1; i > 0; i--) {
+            const j = (Math.random() * (i + 1)) | 0;
+            const t = idx[i];
+            idx[i] = idx[j];
+            idx[j] = t;
+          }
+          for (let k = 0; k < count; k++) {
+            const i = idx[k];
+            b[(i / n) | 0][i % n] = 1;
+          }
+          return b;
+        }
+
+        /** 若多拍变换恒等于某一单键/借向，返回该 stroke；否则 null */
+        function equivalentSingleStroke(teach, ops, n) {
+          if (teach.length <= 1) return null;
+          const strokes = E.allStrokes(ops, true);
+          const cells = n * n;
+          const maxMask = cells <= 12 ? 1 << cells : 0;
+          const checkOn = (board) => {
+            const want = E.applyWord(board, teach);
+            return strokes.filter((s) => E.boardsEqual(E.applyOp(board, s), want));
+          };
+          let candidates = null;
+          if (maxMask) {
+            for (let mask = 0; mask < maxMask; mask++) {
+              const board = empty(n);
+              for (let i = 0; i < cells; i++) {
+                if (mask & (1 << i)) board[(i / n) | 0][i % n] = 1;
+              }
+              const ok = checkOn(board);
+              candidates = candidates ? candidates.filter((s) => ok.includes(s)) : ok.slice();
+              if (!candidates.length) return null;
+            }
+          } else {
+            candidates = strokes.slice();
+            for (let t = 0; t < 80; t++) {
+              const board = randomBoard(n, 1 + ((Math.random() * (cells - 1)) | 0));
+              const ok = new Set(checkOn(board));
+              candidates = candidates.filter((s) => ok.has(s));
+              if (!candidates.length) return null;
+            }
+          }
+          // prefer synth matching letter order of teach, else any
+          const prefer = synthIdPrefer(teach, candidates);
+          return prefer || candidates[0] || null;
+        }
+
+        function synthIdPrefer(teach, candidates) {
+          if (teach.length === 2 && !String(teach[0]).includes(":") && !String(teach[1]).includes(":")) {
+            // S H ≡ hs = H:S（后键借前键）
+            const id = String(teach[1]) + ":" + String(teach[0]);
+            if (candidates.some((s) => String(s) === id)) return id;
+            const id2 = String(teach[0]) + ":" + String(teach[1]);
+            if (candidates.some((s) => String(s) === id2)) return id2;
+          }
+          return candidates.find((s) => String(s).includes(":")) || null;
+        }
+
+        function generateUniquePuzzle(teachStr, n) {
+          let teach = parseTeach(teachStr);
+          if (!teach.length) return { error: "期望解为空或写法不对" };
+          let ops = opsFromTeach(teach);
+          if (!ops.length) return { error: "期望解无效" };
+          let note = "";
+          // 多拍若与某一借向/单键恒等（如 S H ≡ hs），改按一拍出题
+          const eq = equivalentSingleStroke(teach, ops, n);
+          if (eq) {
+            note = `${E.formatTeach(teach)} ≡ ${E.formatTeach([eq])}，已改按一拍出题`;
+            teach = [eq];
+            ops = opsFromTeach(teach);
+          }
+          const synth = teach.some((s) => String(s).includes(":"));
+          const len = teach.length;
+          const cells = n * n;
+          const hits = [];
+
+          const tryPair = (start) => {
+            const goal = E.applyWord(start, teach);
+            // 判最短时带上借向，避免「两拍题」实际一拍借向可解
+            const g = gradeTeach(start, goal, teach, ops, true);
+            if (!g.ok) return;
+            hits.push({
+              start: E.cloneBoard(start),
+              goal: E.cloneBoard(goal),
+              sols: g.sols,
+              alts: Math.max(0, g.sols.length - 1),
+            });
+          };
+
+          // n≤3：穷举；更大：随机抽
+          if (n <= 3) {
+            const maxMask = 1 << cells;
+            for (let mask = 1; mask < maxMask; mask++) {
+              const start = empty(n);
+              for (let i = 0; i < cells; i++) {
+                if (mask & (1 << i)) start[(i / n) | 0][i % n] = 1;
+              }
+              tryPair(start);
+            }
+          } else {
+            const tries = n <= 4 ? 6000 : n <= 5 ? 3500 : 1500;
+            for (let t = 0; t < tries; t++) {
+              const solids = 1 + ((Math.random() * Math.min(cells - 1, n + 2)) | 0);
+              tryPair(randomBoard(n, solids));
+            }
+          }
+
+          if (!hits.length) return { error: "未找到可用盘面（期望解无法成为最短解）" };
+
+          // 优先旁路少，再兼顾密度
+          hits.sort((a, b) => {
+            if (a.alts !== b.alts) return a.alts - b.alts;
+            const sa = a.start.flat().reduce((x, y) => x + y, 0);
+            const sb = b.start.flat().reduce((x, y) => x + y, 0);
+            return Math.abs(sa - n) - Math.abs(sb - n);
+          });
+          const bestAlts = hits[0].alts;
+          const pool = hits.filter((h) => h.alts === bestAlts);
+          const pick = pool[(Math.random() * Math.min(pool.length, 8)) | 0];
+          return {
+            start: pick.start,
+            goal: pick.goal,
+            ops,
+            synth,
+            len,
+            teach: E.formatTeach(teach),
+            sols: pick.sols,
+            note,
+          };
+        }
+
+        document.getElementById("btnGen").addEventListener("click", () => {
+          readExpect();
+          const L = cur();
+          const teachStr = (L.teach || document.getElementById("expect").value || "").trim();
+          if (!teachStr) return setStatus("先填写期望解", "bad");
+          const n = L.start.length;
+          setStatus("出题中…");
+          requestAnimationFrame(() => {
+            const t0 = performance.now();
+            const r = generateUniquePuzzle(teachStr, n);
+            const ms = Math.round(performance.now() - t0);
+            if (r.error) return setStatus(r.error + `（${ms}ms）`, "bad");
+            L.start = r.start;
+            L.goal = r.goal;
+            L.teach = r.teach;
+            L.title = r.teach;
+            L.len = r.len;
+            L.allowOps = r.ops;
+            L.allowSynth = r.synth;
+            document.getElementById("expect").value = r.teach;
+            show();
+            const label = (strokes) => {
+              const t = E.formatTeach(strokes);
+              const tag = strokes.some((s) => String(s).includes(":")) ? "借向" : strokes.length > 1 ? "多拍" : "单键";
+              return t === r.teach ? `${t}（期望·${tag}）` : `${t}（${tag}）`;
+            };
+            const listed = (r.sols || []).map(label);
+            const uniq = [...new Set(listed)];
+            const head = r.note ? r.note + " · " : "";
+            if (uniq.length <= 1) {
+              setStatus(`${head}出题完成 · 最短解只有：${label(E.parseTeach(r.teach))}（${ms}ms）`, "ok");
+            } else {
+              setStatus(`${head}出题完成 · 最短解共 ${uniq.length} 条：${uniq.join(" 、 ")}（${ms}ms）`, "ok");
+            }
+          });
+        });
+
+        document.getElementById("btnSave").addEventListener("click", () => {
+          readExpect();
+          const text = emit();
+          const blob = new Blob([text], { type: "text/javascript;charset=utf-8" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "levels.js";
+          a.click();
+          URL.revokeObjectURL(a.href);
+          setStatus("已下载 levels.js — 放到 shift6/ 覆盖后刷新游戏。");
+        });
+
+        if (!levels.length) {
+          levels = [
+            {
+              id: 1,
+              chapter: 1,
+              title: "新关",
+              teach: "",
+              allowOps: E.OP_BASE.slice(),
+              start: empty(3),
+              goal: empty(3),
+              len: 1,
+            },
+          ];
+        }
+        show();
+      })();
+    </script>
+  </body>
+</html>

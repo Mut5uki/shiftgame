@@ -7,12 +7,12 @@ function opsFor(L) {
 }
 
 function parseTeach(teach) {
-  const t = String(teach || "");
-  if (!t) return null;
-  return t.split("+").map((part) => {
-    if (part.startsWith("⇧") && part.length === 3) return part[1] + ":" + part[2];
-    return part;
-  });
+  try {
+    const strokes = E.parseTeach(teach);
+    return strokes.length ? strokes : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 let failed = 0;
@@ -26,7 +26,12 @@ for (const L of LEVELS) {
     const got = E.applyWord(L.start, teach);
     teachOk = E.boardsEqual(got, L.goal);
   }
-  const ok = !!sol && teachOk;
+  let minimal = true;
+  if (L.len > 1) {
+    const short = E.solve(L.start, L.goal, L.len - 1, ops, 1, synth);
+    if (short) minimal = false;
+  }
+  const ok = !!sol && teachOk && minimal;
   if (!ok) {
     failed++;
     console.log(
@@ -37,6 +42,8 @@ for (const L of LEVELS) {
       sol ? E.glyphWord(sol) : null,
       "teach",
       teachOk,
+      "minimal",
+      minimal,
       teach
     );
   } else {
