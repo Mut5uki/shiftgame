@@ -3,9 +3,9 @@
  * 1–5   手法：S H I F T
  * 6–16  借向：小写两字母 = ⇧AB
  * 17–24 对准：二拍组合
- * 25–29 连落：三拍 / 双借
- * 30–36 大盘：4×4，三至四拍
- * 37–40 终局：三至五拍 / 双借收束
+ * 25–29 连落：二至三拍 / 双借
+ * 30–36 大盘：4×4，二至三拍
+ * 37–40 终局：双借收束（均对全键+借向最短）
  */
 function P(pat) {
   return pat.trim().split(/\s+/).map((row) => row.split("").map(Number));
@@ -29,8 +29,8 @@ const LEVELS = [
     teach: "S",
     allowOps: ["S"],
     allowSynth: false,
-    start: P("000 010 000"),
-    goal: P("000 100 000"),
+    start: P("101 000 000"),
+    goal: P("011 000 000"),
     len: 1,
   },
   {
@@ -40,8 +40,8 @@ const LEVELS = [
     teach: "H",
     allowOps: ["H"],
     allowSynth: false,
-    start: P("010 000 000"),
-    goal: P("000 000 010"),
+    start: P("000 100 000"),
+    goal: P("000 000 100"),
     len: 1,
   },
   {
@@ -51,8 +51,8 @@ const LEVELS = [
     teach: "I",
     allowOps: ["I"],
     allowSynth: false,
-    start: P("111 101 111"),
-    goal: P("000 010 000"),
+    start: P("010 100 000"),
+    goal: P("101 011 111"),
     len: 1,
   },
   {
@@ -62,8 +62,8 @@ const LEVELS = [
     teach: "F",
     allowOps: ["F"],
     allowSynth: false,
-    start: P("100 010 000"),
-    goal: P("001 010 000"),
+    start: P("110 010 000"),
+    goal: P("011 010 000"),
     len: 1,
   },
   {
@@ -73,8 +73,8 @@ const LEVELS = [
     teach: "T",
     allowOps: ["T"],
     allowSynth: false,
-    start: P("100 000 000"),
-    goal: P("001 000 000"),
+    start: P("110 000 000"),
+    goal: P("001 001 000"),
     len: 1,
   },
 
@@ -165,8 +165,8 @@ const LEVELS = [
     title: "hf",
     teach: "hf",
     allowOps: ["H", "F"],
-    start: P("011 000 000"),
-    goal: P("000 000 110"),
+    start: P("110 000 000"),
+    goal: P("000 000 011"),
     len: 1,
   },
   {
@@ -280,24 +280,23 @@ const LEVELS = [
   {
     id: 25,
     chapter: 4,
-    title: "F S H",
-    teach: "F S H",
-    allowOps: ["F", "S", "H"],
+    title: "T F I",
+    teach: "T F I",
+    allowOps: ["T", "F", "I"],
     allowSynth: false,
-    start: P("110 100 100"),
-    goal: P("010 010 110"),
+    start: P("100 101 010"),
+    goal: P("001 110 101"),
     len: 3,
   },
   {
     id: 26,
     chapter: 4,
-    title: "T I H",
-    teach: "T I H",
-    allowOps: ["T", "I", "H"],
-    allowSynth: false,
-    start: P("111 101 000"),
-    goal: P("100 100 110"),
-    len: 3,
+    title: "th I",
+    teach: "th I",
+    allowOps: ["T", "H", "I"],
+    start: P("101 000 001"),
+    goal: P("001 111 011"),
+    len: 2,
   },
   {
     id: 27,
@@ -334,23 +333,23 @@ const LEVELS = [
   {
     id: 30,
     chapter: 5,
-    title: "S H",
-    teach: "S H",
-    allowOps: ["S", "H", "F"],
+    title: "S T",
+    teach: "S T",
+    allowOps: ["S", "T"],
     allowSynth: false,
-    start: P("0000 0100 0101 0010"),
-    goal: P("0000 0000 1000 1110"),
+    start: P("1010 1001 0100 1100"),
+    goal: P("1100 0001 0010 1011"),
     len: 2,
   },
   {
     id: 31,
     chapter: 5,
-    title: "T I H",
-    teach: "T I H",
-    allowOps: ["T", "I", "H"],
+    title: "F S T",
+    teach: "F S T",
+    allowOps: ["F", "S", "T"],
     allowSynth: false,
-    start: P("0001 1101 0100 1110"),
-    goal: P("0000 0101 0101 1111"),
+    start: P("0101 1001 1000 1100"),
+    goal: P("0000 1001 1110 0011"),
     len: 3,
   },
   {
@@ -386,13 +385,12 @@ const LEVELS = [
   {
     id: 35,
     chapter: 5,
-    title: "T F S H",
-    teach: "T F S H",
-    allowOps: ["T", "F", "S", "H"],
-    allowSynth: false,
-    start: P("1000 1101 1000 0110"),
-    goal: P("0000 1000 1010 1111"),
-    len: 4,
+    title: "ht F S",
+    teach: "ht F S",
+    allowOps: ["H", "T", "F", "S"],
+    start: P("0101 1100 1001 1011"),
+    goal: P("0001 1001 1101 1101"),
+    len: 3,
   },
   {
     id: 36,
@@ -419,13 +417,12 @@ const LEVELS = [
   {
     id: 38,
     chapter: 6,
-    title: "T I H S",
-    teach: "T I H S",
-    allowOps: ["T", "I", "H", "S"],
-    allowSynth: false,
-    start: P("1000 0001 0100 0000"),
-    goal: P("0001 1111 1111 1111"),
-    len: 4,
+    title: "th fs I",
+    teach: "th fs I",
+    allowOps: ["T", "H", "F", "S", "I"],
+    start: P("0010 1100 0000 0101"),
+    goal: P("1011 1001 1111 1001"),
+    len: 3,
   },
   {
     id: 39,
@@ -440,13 +437,12 @@ const LEVELS = [
   {
     id: 40,
     chapter: 6,
-    title: "I T F S H",
-    teach: "I T F S H",
-    allowOps: ["I", "T", "F", "S", "H"],
-    allowSynth: false,
-    start: P("0100 1110 0000 0000"),
-    goal: P("0110 0111 0111 1111"),
-    len: 5,
+    title: "hi ft S",
+    teach: "hi ft S",
+    allowOps: ["H", "I", "F", "T", "S"],
+    start: P("1000 0011 0111 1011"),
+    goal: P("0010 0010 1110 0110"),
+    len: 3,
   },
 ];
 

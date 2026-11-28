@@ -29,7 +29,7 @@
       close: "关闭",
       creditsTitle: "Credits",
       creditsBody:
-        "<strong>SHIFT</strong> · 归位<br />Game Off 2026<br /><br />design &amp; code · Mut5uki<br />type · DM Sans / DM Mono",
+        "<strong>SHIFT</strong> · 归位<br />Game Off 2026<br /><br />design &amp; code · Mut5uki<br />type · DM Sans / DM Mono<br />bed · JRPG Piano by Joth (CC0)",
       helpTitle: "操作",
       helpS: "每一行向左滑一格",
       helpH: "Hit：实格沉底",
@@ -63,7 +63,7 @@
       close: "Close",
       creditsTitle: "Credits",
       creditsBody:
-        "<strong>SHIFT</strong><br />Game Off 2026<br /><br />design &amp; code · Mut5uki<br />type · DM Sans / DM Mono",
+        "<strong>SHIFT</strong><br />Game Off 2026<br /><br />design &amp; code · Mut5uki<br />type · DM Sans / DM Mono<br />bed · JRPG Piano by Joth (CC0)",
       helpTitle: "Controls",
       helpS: "Slide each row left by one",
       helpH: "Hit: solids fall down",
@@ -97,7 +97,7 @@
       close: "閉じる",
       creditsTitle: "Credits",
       creditsBody:
-        "<strong>SHIFT</strong> · 帰位<br />Game Off 2026<br /><br />design &amp; code · Mut5uki<br />type · DM Sans / DM Mono",
+        "<strong>SHIFT</strong> · 帰位<br />Game Off 2026<br /><br />design &amp; code · Mut5uki<br />type · DM Sans / DM Mono<br />bed · JRPG Piano by Joth (CC0)",
       helpTitle: "操作",
       helpS: "各行を左に1マスずらす",
       helpH: "Hit：実マスが下へ落ちる",

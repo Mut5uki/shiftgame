@@ -18,3 +18,4 @@ Desktop.ini
 # Env / secrets
 .env
 .env.*
+.wrangler/
