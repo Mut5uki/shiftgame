@@ -13,6 +13,191 @@
   const LEVELS = window.LEVELS;
   const Audio = window.SHIFT_AUDIO;
   const SAVE_KEY = "shift6.progress";
+  const LANG_KEY = "shift6.lang";
+  /** Add a pack in I18N + an entry here to support another language. */
+  const LANGS = [
+    { id: "zh", label: "中文", html: "zh-CN" },
+    { id: "en", label: "EN", html: "en" },
+    { id: "ja", label: "日本語", html: "ja" },
+  ];
+
+  const I18N = {
+    zh: {
+      tag: "归位",
+      lede: "match the seal",
+      start: "开始",
+      close: "关闭",
+      creditsTitle: "Credits",
+      creditsBody:
+        "<strong>SHIFT</strong> · 归位<br />Game Off 2026<br /><br />design &amp; code · Mut5uki<br />type · DM Sans / DM Mono",
+      helpTitle: "操作",
+      helpS: "每一行向左滑一格",
+      helpH: "Hit：实格沉底",
+      helpI: "亮灭对调",
+      helpF: "左右镜像",
+      helpT: "顺时针转 90°",
+      helpShift: "⇧AB = A⁻¹ → B → A",
+      helpFoot:
+        "槽位个数即最短步数；可继续多按推演，但超出不能过关。<br />Z 撤销 · R 重来 · Shift 借向 · 归位后 ▶ · ?",
+      levelLabel: "关卡",
+      mapTitle: "选关",
+      helpBtnTitle: "说明 (?)",
+      muteTitle: "静音",
+      muteOnTitle: "开启声音",
+      exitTitle: "退出到标题",
+      goal: "目标",
+      selectLevel: "选关",
+      replay: "再推一次",
+      nextTitle: "下一关",
+      undoTitle: "撤销 (Z)",
+      resetTitle: "重来 (R)",
+      overPar: "形态对了，但超出 {n} 步，不能过关。",
+      notDone: "未归位。可继续推演，或撤销重来。",
+      pickA: "⇧AB：先选 A",
+      pickB: "⇧{a}?：再选 B → {a}⁻¹ → B → {a}",
+    },
+    en: {
+      tag: "return",
+      lede: "match the seal",
+      start: "Start",
+      close: "Close",
+      creditsTitle: "Credits",
+      creditsBody:
+        "<strong>SHIFT</strong><br />Game Off 2026<br /><br />design &amp; code · Mut5uki<br />type · DM Sans / DM Mono",
+      helpTitle: "Controls",
+      helpS: "Slide each row left by one",
+      helpH: "Hit: solids fall down",
+      helpI: "Invert lit and dark",
+      helpF: "Mirror left–right",
+      helpT: "Turn 90° clockwise",
+      helpShift: "⇧AB = A⁻¹ → B → A",
+      helpFoot:
+        "Slots = shortest path; you may press more, but over-par cannot clear.<br />Z undo · R reset · Shift borrow · ▶ after clear · ?",
+      levelLabel: "Level",
+      mapTitle: "Level select",
+      helpBtnTitle: "Help (?)",
+      muteTitle: "Mute",
+      muteOnTitle: "Unmute",
+      exitTitle: "Back to title",
+      goal: "Goal",
+      selectLevel: "Levels",
+      replay: "Play again",
+      nextTitle: "Next",
+      undoTitle: "Undo (Z)",
+      resetTitle: "Reset (R)",
+      overPar: "Shape matches, but over {n} moves — no clear.",
+      notDone: "Not aligned. Keep going, or undo.",
+      pickA: "⇧AB: pick A",
+      pickB: "⇧{a}?: pick B → {a}⁻¹ → B → {a}",
+    },
+    ja: {
+      tag: "帰位",
+      lede: "match the seal",
+      start: "はじめる",
+      close: "閉じる",
+      creditsTitle: "Credits",
+      creditsBody:
+        "<strong>SHIFT</strong> · 帰位<br />Game Off 2026<br /><br />design &amp; code · Mut5uki<br />type · DM Sans / DM Mono",
+      helpTitle: "操作",
+      helpS: "各行を左に1マスずらす",
+      helpH: "Hit：実マスが下へ落ちる",
+      helpI: "明暗を反転",
+      helpF: "左右反転",
+      helpT: "時計回りに90°回転",
+      helpShift: "⇧AB = A⁻¹ → B → A",
+      helpFoot:
+        "スロット数＝最短手数。追加操作はできるが、超過するとクリア不可。<br />Z 戻す · R やり直す · Shift 借用 · クリア後 ▶ · ?",
+      levelLabel: "ステージ",
+      mapTitle: "ステージ選択",
+      helpBtnTitle: "説明 (?)",
+      muteTitle: "ミュート",
+      muteOnTitle: "音声オン",
+      exitTitle: "タイトルへ",
+      goal: "目標",
+      selectLevel: "ステージ",
+      replay: "もう一度",
+      nextTitle: "次へ",
+      undoTitle: "戻す (Z)",
+      resetTitle: "やり直す (R)",
+      overPar: "形は合っているが、{n}手を超えたためクリアできない。",
+      notDone: "まだ揃っていない。続けるか、戻してやり直そう。",
+      pickA: "⇧AB：まず A を選ぶ",
+      pickB: "⇧{a}?：次に B → {a}⁻¹ → B → {a}",
+    },
+  };
+
+  let lang = "zh";
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (saved && I18N[saved]) lang = saved;
+  } catch (e) {}
+
+  function langMeta(id) {
+    return LANGS.find((l) => l.id === id) || LANGS[0];
+  }
+
+  function t(key, vars) {
+    let s = (I18N[lang] && I18N[lang][key]) || (I18N.en && I18N.en[key]) || (I18N.zh && I18N.zh[key]) || key;
+    if (vars) {
+      Object.keys(vars).forEach((k) => {
+        s = s.split("{" + k + "}").join(String(vars[k]));
+      });
+    }
+    return s;
+  }
+
+  function renderLangSelect() {
+    const sel = document.getElementById("langSelect");
+    if (!sel) return;
+    if (sel.options.length !== LANGS.length) {
+      sel.innerHTML = LANGS.map(
+        (l) => `<option value="${l.id}">${l.label}</option>`
+      ).join("");
+    }
+    sel.value = lang;
+  }
+
+  function applyLang() {
+    document.documentElement.lang = langMeta(lang).html;
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = t(el.getAttribute("data-i18n"));
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+      el.innerHTML = t(el.getAttribute("data-i18n-html"));
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      el.title = t(el.getAttribute("data-i18n-title"));
+    });
+    const nextBtn = document.getElementById("nextBtn");
+    if (nextBtn) {
+      nextBtn.title = t("nextTitle");
+      nextBtn.setAttribute("aria-label", t("nextTitle"));
+    }
+    const undoBtn = document.getElementById("undoBtn");
+    if (undoBtn) {
+      undoBtn.title = t("undoTitle");
+      undoBtn.setAttribute("aria-label", t("undoTitle"));
+    }
+    const resetBtn = document.getElementById("resetBtn");
+    if (resetBtn) {
+      resetBtn.title = t("resetTitle");
+      resetBtn.setAttribute("aria-label", t("resetTitle"));
+    }
+    renderLangSelect();
+    const muteBtn = document.getElementById("muteBtn");
+    if (muteBtn && Audio && Audio.isMuted) {
+      muteBtn.title = Audio.isMuted() ? t("muteOnTitle") : t("muteTitle");
+    }
+  }
+
+  function setLang(next) {
+    if (!I18N[next]) return;
+    lang = next;
+    try {
+      localStorage.setItem(LANG_KEY, lang);
+    } catch (e) {}
+    applyLang();
+  }
 
   const boardCv = document.getElementById("board");
   const goalCv = document.getElementById("goal");
@@ -126,12 +311,12 @@
     Shift: `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M16 5.5L26 16.2h-5.2V26.5h-9.6V16.2H6L16 5.5z"/></svg>`,
   };
   const KEY_TITLE = {
-    S: "S · 滑",
-    H: "H · Drop · 落",
-    I: "I · 反",
-    F: "F · 翻",
-    T: "T · 转",
-    Shift: "⇧ · 借向 A⁻¹→B→A",
+    S: "Slide",
+    H: "Hit",
+    I: "Invert",
+    F: "Flip",
+    T: "Turn",
+    Shift: "Shift · A⁻¹ → B → A",
   };
 
   function css(name) {
@@ -1394,6 +1579,31 @@
     loadLevel(i);
   }
 
+  function exitToCover() {
+    try {
+      if (Audio) Audio.ui();
+    } catch (e) {}
+    anim = null;
+    won = false;
+    locked = false;
+    particles = [];
+    setSynth(null);
+    setHintLine("");
+    boardWrap.classList.remove("shake", "flash", "ok", "borrowing");
+    if (goalFrame) goalFrame.classList.remove("pulse");
+    closeHelp();
+    closeEnding();
+    closeLevelSelect();
+    const cover = document.getElementById("cover");
+    if (cover) {
+      cover.classList.remove("hidden");
+      cover.setAttribute("aria-hidden", "false");
+    }
+    inPlay = false;
+    updateChrome();
+    render();
+  }
+
   function buildKeys() {
     const root = document.getElementById("keys");
     root.innerHTML = "";
@@ -1428,7 +1638,7 @@
     } else {
       Audio.click("Shift");
       setSynth({ stage: 1 });
-      setHintLine("⇧AB：先选 A");
+      setHintLine(t("pickA"));
     }
     updateChrome();
   }
@@ -1487,7 +1697,7 @@
         else Audio.ui();
         flashLetter(letter);
         setSynth({ stage: 2, a: letter });
-        setHintLine("⇧" + letter + "?：再选 B → " + letter + "⁻¹ → B → " + letter);
+        setHintLine(t("pickB", { a: letter }));
         updateChrome();
         return;
       }
@@ -1557,7 +1767,7 @@
     const boardOk = boardsEqual(board, goal);
     if (moves.length > L.len) {
       if (boardOk) {
-        setHintLine("形态对了，但超出 " + L.len + " 步，不能过关。");
+        setHintLine(t("overPar", { n: L.len }));
         Audio.over();
       }
       return;
@@ -1572,7 +1782,7 @@
     Audio.fail();
     boardWrap.classList.add("shake");
     passRoot.querySelectorAll(".slot").forEach((s) => s.classList.add("bad"));
-    setHintLine("未归位。可继续推演，或撤销重来。");
+    setHintLine(t("notDone"));
     locked = true;
     setTimeout(() => {
       boardWrap.classList.remove("shake");
@@ -1752,6 +1962,14 @@
       toggleHelp();
       return;
     }
+    const creditsEl = document.getElementById("creditsCard");
+    if (creditsEl && creditsEl.classList.contains("show")) {
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        closeCredits();
+      }
+      return;
+    }
     if (document.getElementById("helpCard").classList.contains("show")) {
       if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -1826,8 +2044,38 @@
   document.getElementById("muteBtn").addEventListener("click", () => {
     const m = Audio.toggleMute();
     document.getElementById("muteBtn").textContent = m ? "×" : "♪";
-    document.getElementById("muteBtn").title = m ? "开启声音" : "静音";
+    document.getElementById("muteBtn").title = m ? t("muteOnTitle") : t("muteTitle");
     if (!m) Audio.ui();
+  });
+  document.getElementById("exitBtn").addEventListener("click", () => {
+    if (document.getElementById("cover") && !document.getElementById("cover").classList.contains("hidden")) return;
+    exitToCover();
+  });
+  document.getElementById("langSelect").addEventListener("change", (e) => {
+    try {
+      if (Audio) Audio.ui();
+    } catch (err) {}
+    setLang(e.target.value);
+  });
+  function openCredits() {
+    try {
+      if (Audio) Audio.ui();
+    } catch (e) {}
+    const el = document.getElementById("creditsCard");
+    if (!el) return;
+    el.classList.add("show");
+    el.setAttribute("aria-hidden", "false");
+  }
+  function closeCredits() {
+    const el = document.getElementById("creditsCard");
+    if (!el) return;
+    el.classList.remove("show");
+    el.setAttribute("aria-hidden", "true");
+  }
+  document.getElementById("creditsBtn").addEventListener("click", openCredits);
+  document.getElementById("creditsClose").addEventListener("click", closeCredits);
+  document.getElementById("creditsCard").addEventListener("click", (e) => {
+    if (e.target.id === "creditsCard") closeCredits();
   });
   document.getElementById("startBtn").addEventListener("click", () => {
     const cover = document.getElementById("cover");
@@ -1890,6 +2138,7 @@
 
   loadProgress();
   buildKeys();
+  applyLang();
   startBoard = cloneBoard(LEVELS[0].start);
   board = cloneBoard(LEVELS[0].start);
   goal = cloneBoard(LEVELS[0].goal);

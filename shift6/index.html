@@ -4,6 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>SHIFT · 归位</title>
+    <meta name="theme-color" content="#111713" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -44,6 +47,17 @@
       }
       * {
         box-sizing: border-box;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
       }
       html,
       body {
@@ -1054,6 +1068,143 @@
         justify-content: center;
         align-items: center;
       }
+      .cover-foot {
+        position: absolute;
+        right: 24px;
+        bottom: 22px;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .cover-foot button {
+        appearance: none;
+        border: 1.5px solid var(--console-edge);
+        background: rgba(32, 42, 35, 0.92);
+        color: var(--ink);
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+        padding: 10px 14px;
+        border-radius: 8px;
+        box-shadow: inset 0 1px rgba(255, 255, 255, 0.05), 0 4px 14px rgba(0, 0, 0, 0.28);
+        transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease, transform 0.14s ease;
+      }
+      .cover-foot button:hover {
+        border-color: var(--mark-deep);
+        background: var(--panel2);
+        color: var(--paper);
+        transform: translateY(-1px);
+      }
+      .cover-foot #langSelect {
+        appearance: none;
+        -webkit-appearance: none;
+        border: 1.5px solid var(--console-edge);
+        background: rgba(32, 42, 35, 0.92)
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23b5cb8e' d='M1 1l5 5 5-5'/%3E%3C/svg%3E")
+          no-repeat right 12px center;
+        color: var(--ink);
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+        padding: 10px 34px 10px 14px;
+        border-radius: 8px;
+        box-shadow: inset 0 1px rgba(255, 255, 255, 0.05), 0 4px 14px rgba(0, 0, 0, 0.28);
+        transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+      }
+      .cover-foot #langSelect:hover,
+      .cover-foot #langSelect:focus {
+        border-color: var(--mark-deep);
+        background-color: var(--panel2);
+        color: var(--paper);
+        outline: none;
+      }
+      .cover-foot #langSelect option {
+        background: var(--panel);
+        color: var(--ink);
+      }
+      .cover-foot #creditsBtn {
+        border-color: rgba(181, 203, 142, 0.45);
+        color: var(--mark);
+      }
+      .cover-foot #creditsBtn:hover {
+        border-color: var(--mark);
+        background: var(--mark-soft);
+        color: #d5e6b0;
+      }
+      .credits-card {
+        position: fixed;
+        inset: 0;
+        z-index: 26;
+        display: none;
+        place-items: center;
+        background: rgba(8, 11, 14, 0.72);
+        padding: 24px;
+        backdrop-filter: blur(8px);
+      }
+      .credits-card.show {
+        display: grid;
+      }
+      .credits-card .box {
+        width: min(360px, 100%);
+        background: var(--panel);
+        border: 1px solid var(--console-edge);
+        border-radius: 8px;
+        padding: 28px 24px 22px;
+        text-align: center;
+        animation: rise-in 0.35s ease both;
+      }
+      .credits-card h2 {
+        font-family: var(--font-display);
+        font-size: 1rem;
+        letter-spacing: 0.22em;
+        margin: 0 0 16px;
+        text-indent: 0.22em;
+      }
+      .credits-card .credits-body {
+        margin: 0 0 18px;
+        font-size: 0.84rem;
+        line-height: 1.7;
+        color: var(--mute);
+      }
+      .credits-card .credits-body strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .credits-card button {
+        appearance: none;
+        display: block;
+        margin: 0 auto;
+        border: 0;
+        background: var(--mark);
+        color: var(--ink-deep);
+        padding: 10px 22px;
+        cursor: pointer;
+        font-family: var(--font-display);
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        border-radius: 6px;
+      }
+      .credits-card button:hover {
+        background: #c4d99d;
+      }
+      @media (max-width: 600px) {
+        .cover-foot {
+          right: 12px;
+          bottom: 12px;
+          gap: 8px;
+        }
+        .cover-foot button,
+        .cover-foot #langSelect {
+          font-size: 0.76rem;
+          padding: 9px 12px;
+        }
+        .cover-foot #langSelect {
+          padding-right: 30px;
+        }
+      }
       .cover button#startBtn {
         appearance: none;
         border: 0;
@@ -1394,12 +1545,30 @@
             </svg>
           </span>
         </h1>
-        <p class="tag">归位</p>
-        <p class="lede">match the seal</p>
+        <p class="tag" data-i18n="tag">归位</p>
+        <p class="lede" data-i18n="lede">match the seal</p>
         <div class="rule" aria-hidden="true"></div>
         <div class="cover-actions">
-          <button type="button" id="startBtn">开始</button>
+          <button type="button" id="startBtn" data-i18n="start">开始</button>
         </div>
+      </div>
+      <div class="cover-foot">
+        <label class="visually-hidden" for="langSelect">Language</label>
+        <select id="langSelect" title="Language" aria-label="Language"></select>
+        <button type="button" id="creditsBtn">Credits</button>
+      </div>
+    </div>
+
+    <div class="credits-card" id="creditsCard" aria-hidden="true">
+      <div class="box">
+        <h2 data-i18n="creditsTitle">Credits</h2>
+        <p class="credits-body" data-i18n-html="creditsBody">
+          <strong>SHIFT</strong> · 归位<br />
+          Game Off 2026<br /><br />
+          design &amp; code · Mut5uki<br />
+          type · DM Sans / DM Mono
+        </p>
+        <button type="button" id="creditsClose" data-i18n="close">关闭</button>
       </div>
     </div>
 
@@ -1409,8 +1578,8 @@
         <p class="ending-sub" id="endingSub">SHIFT · 40 / 40</p>
         <div class="rule" aria-hidden="true"></div>
         <div class="ending-actions">
-          <button type="button" class="ending-primary" id="endingSelectBtn">选关</button>
-          <button type="button" class="ending-ghost" id="endingReplayBtn">再推一次</button>
+          <button type="button" class="ending-primary" id="endingSelectBtn" data-i18n="selectLevel">选关</button>
+          <button type="button" class="ending-ghost" id="endingReplayBtn" data-i18n="replay">再推一次</button>
         </div>
       </div>
     </div>
@@ -1426,41 +1595,41 @@
 
     <div class="help-card" id="helpCard" aria-hidden="true">
       <div class="box">
-        <h2>操作</h2>
+        <h2 data-i18n="helpTitle">操作</h2>
         <div class="help-list">
           <div class="help-row">
             <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 8h16M6 16h16M6 24h16"/><path fill="currentColor" d="M4 8l4-3v6zm0 8l4-3v6zm0 8l4-3v6z"/></svg></div>
             <span class="letter">S</span>
-            <span class="desc">每一行向左滑一格</span>
+            <span class="desc" data-i18n="helpS">每一行向左滑一格</span>
           </div>
           <div class="help-row">
             <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M8 6v14M16 4v16M24 6v14"/><path fill="currentColor" d="M8 24l-3-4h6zm8 2l-3-4h6zm8-2l-3-4h6z"/></svg></div>
             <span class="letter">H</span>
-            <span class="desc">Drop：实格沉底</span>
+            <span class="desc" data-i18n="helpH">Hit：实格沉底</span>
           </div>
           <div class="help-row">
             <div class="pill"><svg class="ico" viewBox="0 0 32 32"><rect x="5" y="5" width="10" height="10" fill="currentColor"/><rect x="17" y="17" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M18 8h5v5M14 24h-5v-5"/></svg></div>
             <span class="letter">I</span>
-            <span class="desc">亮灭对调</span>
+            <span class="desc" data-i18n="helpI">亮灭对调</span>
           </div>
           <div class="help-row">
             <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3" d="M16 4v24"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M13 10H7l3-3M7 10l3 3M19 22h6l-3-3M25 22l-3 3"/></svg></div>
             <span class="letter">F</span>
-            <span class="desc">左右镜像</span>
+            <span class="desc" data-i18n="helpF">左右镜像</span>
           </div>
           <div class="help-row">
             <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M26 15.5A10 10 0 1 1 16 6.5c2.9 0 5.5 1 7.6 2.7"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M26 4.5v7h-7"/></svg></div>
             <span class="letter">T</span>
-            <span class="desc">顺时针转 90°</span>
+            <span class="desc" data-i18n="helpT">顺时针转 90°</span>
           </div>
           <div class="help-row">
             <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M16 5.5L26 16.2h-5.2V26.5h-9.6V16.2H6L16 5.5z"/></svg></div>
             <span class="letter">shift</span>
-            <span class="desc">⇧AB = A⁻¹ → B → A</span>
+            <span class="desc" data-i18n="helpShift">⇧AB = A⁻¹ → B → A</span>
           </div>
         </div>
-        <p class="help-foot">槽位个数即最短步数；可继续多按推演，但超出不能过关。<br />Z 撤销 · R 重来 · Shift 借向 · 归位后 ▶ · ?</p>
-        <button type="button" id="helpClose">关闭</button>
+        <p class="help-foot" data-i18n-html="helpFoot">槽位个数即最短步数；可继续多按推演，但超出不能过关。<br />Z 撤销 · R 重来 · Shift 借向 · 归位后 ▶ · ?</p>
+        <button type="button" id="helpClose" data-i18n="close">关闭</button>
       </div>
     </div>
 
@@ -1485,13 +1654,14 @@
             </svg>
           </span>
         </div>
-        <button type="button" class="top-status" id="mapBtn" title="选关" aria-live="polite">
-          <span>关卡</span>
+        <button type="button" class="top-status" id="mapBtn" data-i18n-title="mapTitle" title="选关" aria-live="polite">
+          <span data-i18n="levelLabel">关卡</span>
           <strong id="levelCount">01 / 23</strong>
         </button>
         <div class="top-actions">
-          <button class="icon-btn" id="helpBtn" type="button" title="说明 (?)">?</button>
-          <button class="icon-btn" id="muteBtn" type="button" title="静音">♪</button>
+          <button class="icon-btn" id="helpBtn" type="button" data-i18n-title="helpBtnTitle" title="说明 (?)">?</button>
+          <button class="icon-btn" id="muteBtn" type="button" data-i18n-title="muteTitle" title="静音">♪</button>
+          <button class="icon-btn" id="exitBtn" type="button" data-i18n-title="exitTitle" title="退出到标题">⌂</button>
         </div>
       </div>
 
@@ -1503,7 +1673,7 @@
             <canvas id="board" width="300" height="300"></canvas>
           </div>
           <div class="goal-side">
-            <div class="lbl">目标</div>
+            <div class="lbl" data-i18n="goal">目标</div>
             <div class="goal-frame">
               <canvas id="goal" width="96" height="96"></canvas>
             </div>
