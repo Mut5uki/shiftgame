@@ -421,14 +421,22 @@
     marimba(523.25, 0.14, 0.026, t + 0.06, { wet: 0.3 });
   }
 
+  function bedUrl() {
+    try {
+      return new URL("audio/bed.mp3", document.baseURI || window.location.href).href;
+    } catch (e) {
+      return "audio/bed.mp3";
+    }
+  }
+
   function ensureBed() {
     if (bed) return bed;
-    bed = new Audio("audio/bed.mp3");
+    bed = new Audio(bedUrl());
     bed.loop = true;
     bed.preload = "auto";
     bed.volume = BED_VOL;
     bed.addEventListener("error", () => {
-      console.warn("SHIFT bed track missing or failed to load");
+      console.warn("SHIFT bed track missing or failed to load", bed && bed.src);
     });
     return bed;
   }
