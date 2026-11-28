@@ -518,6 +518,8 @@
       }
       .key.mod .k {
         color: rgba(237, 240, 230, 0.42);
+        font-size: 0.72rem;
+        letter-spacing: 0.04em;
       }
       .key.mod.armed,
       .keys.armed .key.mod {
@@ -536,7 +538,7 @@
       }
       .key .k {
         font-family: var(--font-mono);
-        font-size: 0.68rem;
+        font-size: 0.86rem;
         letter-spacing: 0.06em;
         color: var(--mute);
       }
@@ -954,51 +956,97 @@
         }
       }
       .cover {
-        width: min(760px, 100%);
+        position: relative;
+        z-index: 1;
+        width: min(820px, 100%);
         text-align: center;
-        padding: 48px 24px;
+        padding: 28px 24px 40px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .cover-board {
+        width: min(220px, 42vw);
+        aspect-ratio: 1;
+        margin: 0 auto 36px;
+        padding: 10px;
+        border-radius: 14px;
+        background: var(--tray);
+        border: 1.5px solid rgba(199, 189, 165, 0.85);
+        box-shadow:
+          0 22px 50px rgba(0, 0, 0, 0.34),
+          0 4px 0 rgba(0, 0, 0, 0.16);
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 7px;
+        animation: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .cover-board .cell {
+        border-radius: 4px;
+        background: var(--cell0);
+      }
+      .cover-board .cell.on {
+        background: var(--cell1);
+        box-shadow: inset 0 0 0 1px rgba(237, 240, 230, 0.08);
+      }
+      .cover-board .cell.ghost {
+        background: rgba(130, 155, 97, 0.22);
+        box-shadow: inset 0 0 0 1.5px var(--ghost-ring);
       }
       .cover .wordmark {
         margin: 0 auto;
-        gap: 12px;
+        gap: 10px;
+        position: relative;
       }
       .cover .wordmark .ch {
-        width: 82px;
-        height: 88px;
-        font-size: 2rem;
-        border-radius: 8px;
+        width: clamp(58px, 12vw, 86px);
+        height: clamp(64px, 13vw, 92px);
+        font-size: clamp(1.45rem, 3.4vw, 2.15rem);
+        border-radius: 10px;
         border-color: #45564a;
-        background: #26332a;
-        box-shadow: 0 8px 0 #0c110e, 0 16px 34px rgba(0, 0, 0, 0.28);
-      }
-      .cover .wordmark .ch:nth-child(2n) {
-        background: #303d33;
-      }
-      .cover .wordmark .ch:nth-child(3) {
-        color: var(--mark);
+        background: linear-gradient(180deg, #314038 0%, #24312a 100%);
+        box-shadow:
+          inset 0 1px rgba(255, 255, 255, 0.07),
+          0 8px 0 #0c110e,
+          0 18px 36px rgba(0, 0, 0, 0.3);
+        transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s;
       }
       .cover .wordmark .ch.shift {
         border-color: var(--mark);
-        box-shadow: 0 8px 0 var(--mark-deep), 0 16px 34px rgba(0, 0, 0, 0.28);
+        background: linear-gradient(180deg, #c5d89a 0%, var(--mark) 100%);
+        box-shadow:
+          inset 0 1px rgba(255, 255, 255, 0.28),
+          0 8px 0 var(--mark-deep),
+          0 18px 36px rgba(0, 0, 0, 0.3);
         animation:
           rise-in 0.45s ease 0.2s both,
-          key-nudge 2.4s ease-in-out 0.8s infinite;
+          key-nudge 2.6s ease-in-out 0.9s infinite;
+      }
+      .cover .wordmark .ch:hover {
+        transform: translateY(-4px);
       }
       .cover .tag {
-        margin: 34px 0 0;
-        font-family: var(--font-ui);
-        font-size: 1.08rem;
-        font-weight: 600;
-        letter-spacing: 0.56em;
+        margin: 28px 0 0;
+        font-family: var(--font-display);
+        font-size: clamp(1.15rem, 3vw, 1.35rem);
+        font-weight: 700;
+        letter-spacing: 0.62em;
         color: var(--paper);
-        text-indent: 0.56em;
+        text-indent: 0.62em;
+      }
+      .cover .lede {
+        margin: 14px 0 0;
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        letter-spacing: 0.14em;
+        color: var(--mute);
       }
       .cover .rule {
-        width: 72px;
+        width: 56px;
         height: 2px;
-        margin: 30px auto 34px;
+        margin: 26px auto 28px;
         background: var(--mark);
-        opacity: 0.85;
+        opacity: 0.9;
       }
       .cover-actions {
         display: flex;
@@ -1013,31 +1061,136 @@
         color: var(--ink-deep);
         font-family: var(--font-display);
         font-weight: 700;
-        letter-spacing: 0.28em;
-        padding: 16px 48px 16px 54px;
+        letter-spacing: 0.32em;
+        padding: 17px 52px 17px 58px;
         cursor: pointer;
-        border-radius: 6px;
-        box-shadow: 0 4px 0 var(--mark-deep), 0 12px 26px rgba(0, 0, 0, 0.24);
-        transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+        border-radius: 8px;
+        box-shadow: 0 5px 0 var(--mark-deep), 0 14px 28px rgba(0, 0, 0, 0.26);
+        transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.14s ease, box-shadow 0.14s ease;
       }
       .cover button#startBtn:hover {
+        background: #c4d99d;
+        transform: translateY(-3px);
+        box-shadow: 0 8px 0 var(--mark-deep), 0 18px 34px rgba(0, 0, 0, 0.3);
+      }
+      .cover button#startBtn:active {
+        transform: translateY(1px);
+        box-shadow: 0 2px 0 var(--mark-deep), 0 8px 18px rgba(0, 0, 0, 0.22);
+      }
+      #cover.overlay,
+      #ending.overlay {
+        background-color: var(--bg0);
+        background-image:
+          radial-gradient(ellipse 70% 55% at 50% 28%, rgba(181, 203, 142, 0.11), transparent 62%),
+          radial-gradient(ellipse 90% 70% at 50% 100%, rgba(0, 0, 0, 0.45), transparent 55%),
+          repeating-linear-gradient(
+            0deg,
+            rgba(237, 240, 230, 0.016) 0,
+            rgba(237, 240, 230, 0.016) 1px,
+            transparent 1px,
+            transparent 6px
+          );
+        overflow: auto;
+      }
+      #cover.overlay::before {
+        content: "";
+        position: absolute;
+        inset: 12% 18% auto;
+        height: 42%;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(224, 160, 111, 0.07), transparent 68%);
+        pointer-events: none;
+        filter: blur(8px);
+      }
+      .ending {
+        width: min(760px, 100%);
+        text-align: center;
+        padding: 48px 24px;
+      }
+      .ending .ending-mark {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: clamp(1.05rem, 3.8vw, 1.45rem);
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-indent: 0;
+        text-transform: lowercase;
+        color: var(--paper);
+        animation: rise-in 0.55s ease both;
+      }
+      .ending .ending-sub {
+        margin: 18px 0 0;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        letter-spacing: 0.18em;
+        color: var(--mute);
+        animation: rise-in 0.55s ease 0.08s both;
+      }
+      .ending .rule {
+        width: 72px;
+        height: 2px;
+        margin: 30px auto 34px;
+        background: var(--mark);
+        opacity: 0.85;
+        animation: rise-in 0.55s ease 0.14s both;
+      }
+      .ending-actions {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+        animation: rise-in 0.55s ease 0.2s both;
+      }
+      .ending-actions button {
+        appearance: none;
+        border: 0;
+        font-family: var(--font-display);
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        padding: 14px 28px 14px 32px;
+        cursor: pointer;
+        border-radius: 6px;
+        transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease, border-color 0.14s;
+      }
+      .ending-actions .ending-primary {
+        background: var(--mark);
+        color: var(--ink-deep);
+        box-shadow: 0 4px 0 var(--mark-deep), 0 12px 26px rgba(0, 0, 0, 0.24);
+      }
+      .ending-actions .ending-primary:hover {
         background: #c4d99d;
         transform: translateY(-2px);
         box-shadow: 0 6px 0 var(--mark-deep), 0 16px 30px rgba(0, 0, 0, 0.28);
       }
-      #cover.overlay {
-        background-color: var(--bg0);
-        background-image: repeating-linear-gradient(
-          0deg,
-          rgba(237, 240, 230, 0.018) 0,
-          rgba(237, 240, 230, 0.018) 1px,
-          transparent 1px,
-          transparent 6px
-        );
+      .ending-actions .ending-ghost {
+        background: transparent;
+        color: var(--mute);
+        border: 1px solid var(--console-edge);
+        box-shadow: none;
+        letter-spacing: 0.16em;
+      }
+      .ending-actions .ending-ghost:hover {
+        color: var(--ink);
+        border-color: var(--mark-deep);
+        transform: translateY(-1px);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ending .ending-mark,
+        .ending .ending-sub,
+        .ending .rule,
+        .ending-actions {
+          animation: none;
+        }
       }
       @media (max-width: 600px) {
         .cover {
-          padding: 32px 12px;
+          padding: 24px 12px 36px;
+        }
+        .cover-board {
+          width: min(168px, 48vw);
+          margin-bottom: 28px;
+          gap: 5px;
+          padding: 8px;
         }
         .cover .wordmark {
           gap: clamp(4px, 2vw, 9px);
@@ -1046,6 +1199,10 @@
           width: clamp(42px, 13vw, 68px);
           height: clamp(48px, 14vw, 74px);
           font-size: clamp(1.1rem, 5vw, 1.65rem);
+        }
+        .cover .tag {
+          letter-spacing: 0.42em;
+          text-indent: 0.42em;
         }
       }
 
@@ -1085,32 +1242,45 @@
       }
       .help-row {
         display: grid;
-        grid-template-columns: 48px 28px 1fr;
+        grid-template-columns: 48px 64px 1fr;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
       }
       .help-row .pill {
         width: 48px;
         height: 48px;
-        border-radius: 6px;
+        border-radius: 8px;
         display: grid;
         place-items: center;
         background: var(--key);
         border: 1px solid var(--console-edge);
         color: var(--ink);
+        box-shadow: inset 0 1px rgba(255, 255, 255, 0.05);
       }
       .help-row .pill .ico {
         width: 24px;
         height: 24px;
       }
       .help-row .letter {
+        display: grid;
+        place-items: center;
+        min-height: 30px;
+        padding: 5px 6px;
+        border-radius: 6px;
+        border: 1px solid var(--console-edge);
+        background: var(--key);
+        box-shadow: inset 0 1px rgba(255, 255, 255, 0.05);
         font-family: var(--font-mono);
-        color: var(--mute);
-        font-size: 0.85rem;
+        color: var(--ink);
+        font-size: 0.8rem;
+        letter-spacing: 0.03em;
+        line-height: 1;
+        white-space: nowrap;
       }
       .help-row .desc {
         font-size: 0.9rem;
         line-height: 1.35;
+        color: var(--ink);
       }
       .help-foot {
         text-align: center;
@@ -1160,10 +1330,13 @@
         animation: rise-in 0.45s ease 0.2s both;
       }
       .cover .tag {
-        animation-delay: 0.2s;
+        animation: rise-in 0.55s ease 0.22s both;
+      }
+      .cover .lede {
+        animation: rise-in 0.55s ease 0.28s both;
       }
       .cover .rule {
-        animation-delay: 0.26s;
+        animation: rise-in 0.55s ease 0.32s both;
       }
       /* 开始按钮不做 opacity:0 入场，避免 both+delay 导致看不见/点不着 */
       .cover-actions {
@@ -1177,7 +1350,9 @@
       @media (prefers-reduced-motion: reduce) {
         .cover .wordmark,
         .cover .tag,
+        .cover .lede,
         .cover .rule,
+        .cover-board,
         .cover .wordmark .ch {
           animation: none !important;
           opacity: 1 !important;
@@ -1189,6 +1364,17 @@
   <body>
     <div class="overlay" id="cover">
       <div class="cover">
+        <div class="cover-board" aria-hidden="true">
+          <span class="cell"></span>
+          <span class="cell on"></span>
+          <span class="cell"></span>
+          <span class="cell ghost"></span>
+          <span class="cell on"></span>
+          <span class="cell ghost"></span>
+          <span class="cell"></span>
+          <span class="cell"></span>
+          <span class="cell on"></span>
+        </div>
         <h1 class="wordmark" aria-label="SHIFT">
           <span class="ch">S</span>
           <span class="ch">H</span>
@@ -1196,18 +1382,35 @@
           <span class="ch">F</span>
           <span class="ch">T</span>
           <span class="ch shift" title="借向">
-            <svg viewBox="0 0 24 32" aria-hidden="true">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
               <path
-                fill="currentColor"
-                d="M12 3.2L21.2 16.2h-5.1V28.5H7.9V16.2H2.8L12 3.2z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M16 5.5L26 16.2h-5.2V26.5h-9.6V16.2H6L16 5.5z"
               />
             </svg>
           </span>
         </h1>
         <p class="tag">归位</p>
+        <p class="lede">match the seal</p>
         <div class="rule" aria-hidden="true"></div>
         <div class="cover-actions">
           <button type="button" id="startBtn">开始</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="ending" aria-hidden="true">
+      <div class="ending">
+        <h1 class="ending-mark">thank you for playing</h1>
+        <p class="ending-sub" id="endingSub">SHIFT · 40 / 40</p>
+        <div class="rule" aria-hidden="true"></div>
+        <div class="ending-actions">
+          <button type="button" class="ending-primary" id="endingSelectBtn">选关</button>
+          <button type="button" class="ending-ghost" id="endingReplayBtn">再推一次</button>
         </div>
       </div>
     </div>
@@ -1246,14 +1449,14 @@
             <span class="desc">左右镜像</span>
           </div>
           <div class="help-row">
-            <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M8 14a8 8 0 1 1 2.3 5.7"/><path fill="currentColor" d="M24 8l1 7-7-1z"/></svg></div>
+            <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M26 15.5A10 10 0 1 1 16 6.5c2.9 0 5.5 1 7.6 2.7"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M26 4.5v7h-7"/></svg></div>
             <span class="letter">T</span>
             <span class="desc">顺时针转 90°</span>
           </div>
           <div class="help-row">
-            <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M10 12a6 6 0 1 1 1.8 4.2"/><path fill="currentColor" d="M22 8l.8 5.2-5.2-.8z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M11 22v-5M11 22h5"/></svg></div>
-            <span class="letter">⇧</span>
-            <span class="desc">借向：先选 A，再选 B</span>
+            <div class="pill"><svg class="ico" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M16 5.5L26 16.2h-5.2V26.5h-9.6V16.2H6L16 5.5z"/></svg></div>
+            <span class="letter">shift</span>
+            <span class="desc">⇧AB = A⁻¹ → B → A</span>
           </div>
         </div>
         <p class="help-foot">槽位个数即最短步数；可继续多按推演，但超出不能过关。<br />Z 撤销 · R 重来 · Shift 借向 · 归位后 ▶ · ?</p>
@@ -1270,10 +1473,14 @@
           <span class="ch">F</span>
           <span class="ch">T</span>
           <span class="ch shift">
-            <svg viewBox="0 0 24 32" aria-hidden="true">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
               <path
-                fill="currentColor"
-                d="M12 3.2L21.2 16.2h-5.1V28.5H7.9V16.2H2.8L12 3.2z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M16 5.5L26 16.2h-5.2V26.5h-9.6V16.2H6L16 5.5z"
               />
             </svg>
           </span>

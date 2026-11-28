@@ -4,7 +4,8 @@
  * 6–16  借向：小写两字母 = ⇧AB
  * 17–24 对准：二拍组合
  * 25–29 连落：三拍 / 双借
- * 30–33 大盘：4×4 棋盘
+ * 30–36 大盘：4×4，三至四拍
+ * 37–40 终局：三至五拍 / 双借收束
  */
 function P(pat) {
   return pat.trim().split(/\s+/).map((row) => row.split("").map(Number));
@@ -16,6 +17,7 @@ const CHAPTERS = {
   3: { name: "对准", seal: "三", line: "" },
   4: { name: "连落", seal: "四", line: "" },
   5: { name: "大盘", seal: "五", line: "" },
+  6: { name: "终局", seal: "六", line: "" },
 };
 
 const LEVELS = [
@@ -370,6 +372,81 @@ const LEVELS = [
     start: P("0110 1001 0000 0000"),
     goal: P("1001 1001 0000 0000"),
     len: 2,
+  },
+  {
+    id: 34,
+    chapter: 5,
+    title: "ht S F",
+    teach: "ht S F",
+    allowOps: ["H", "T", "S", "F"],
+    start: P("0101 1010 1011 1010"),
+    goal: P("0100 0110 0111 0111"),
+    len: 3,
+  },
+  {
+    id: 35,
+    chapter: 5,
+    title: "T F S H",
+    teach: "T F S H",
+    allowOps: ["T", "F", "S", "H"],
+    allowSynth: false,
+    start: P("1000 1101 1000 0110"),
+    goal: P("0000 1000 1010 1111"),
+    len: 4,
+  },
+  {
+    id: 36,
+    chapter: 5,
+    title: "hs T F",
+    teach: "hs T F",
+    allowOps: ["H", "S", "T", "F"],
+    start: P("0001 0010 0000 0010"),
+    goal: P("0000 0011 0001 0000"),
+    len: 3,
+  },
+
+  // ——— 6. 终局 ———
+  {
+    id: 37,
+    chapter: 6,
+    title: "th fs H",
+    teach: "th fs H",
+    allowOps: ["T", "H", "F", "S"],
+    start: P("0100 1100 1000 1000"),
+    goal: P("0100 0100 0100 0110"),
+    len: 3,
+  },
+  {
+    id: 38,
+    chapter: 6,
+    title: "T I H S",
+    teach: "T I H S",
+    allowOps: ["T", "I", "H", "S"],
+    allowSynth: false,
+    start: P("1000 0001 0100 0000"),
+    goal: P("0001 1111 1111 1111"),
+    len: 4,
+  },
+  {
+    id: 39,
+    chapter: 6,
+    title: "sf T th",
+    teach: "sf T th",
+    allowOps: ["S", "F", "T", "H"],
+    start: P("0000 1100 1110 0101"),
+    goal: P("1110 1100 1000 1000"),
+    len: 3,
+  },
+  {
+    id: 40,
+    chapter: 6,
+    title: "I T F S H",
+    teach: "I T F S H",
+    allowOps: ["I", "T", "F", "S", "H"],
+    allowSynth: false,
+    start: P("0100 1110 0000 0000"),
+    goal: P("0110 0111 0111 1111"),
+    len: 5,
   },
 ];
 

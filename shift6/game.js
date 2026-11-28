@@ -122,8 +122,8 @@
     H: `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M8 6v14M16 4v16M24 6v14"/><path fill="currentColor" d="M8 24l-3-4h6zm8 2l-3-4h6zm8-2l-3-4h6z"/></svg>`,
     I: `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="10" height="10" fill="currentColor"/><rect x="17" y="17" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M18 8h5v5M14 24h-5v-5"/></svg>`,
     F: `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3" d="M16 4v24"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M13 10H7l3-3M7 10l3 3M19 22h6l-3-3M25 22l-3 3"/></svg>`,
-    T: `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M8 14a8 8 0 1 1 2.3 5.7"/><path fill="currentColor" d="M24 8l1 7-7-1z"/></svg>`,
-    Shift: `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M10 12a6 6 0 1 1 1.8 4.2"/><path fill="currentColor" d="M22 8l.8 5.2-5.2-.8z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M11 22v-5M11 22h5"/></svg>`,
+    T: `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M26 15.5A10 10 0 1 1 16 6.5c2.9 0 5.5 1 7.6 2.7"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M26 4.5v7h-7"/></svg>`,
+    Shift: `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M16 5.5L26 16.2h-5.2V26.5h-9.6V16.2H6L16 5.5z"/></svg>`,
   };
   const KEY_TITLE = {
     S: "S · 滑",
@@ -131,7 +131,7 @@
     I: "I · 反",
     F: "F · 翻",
     T: "T · 转",
-    Shift: "⇧ · 借向",
+    Shift: "⇧ · 借向 A⁻¹→B→A",
   };
 
   function css(name) {
@@ -631,7 +631,7 @@
       )
       .join('<span class="pending-sep">→</span>');
     const marks = chain.map((g, i) => (i === index ? "[" + g + "]" : g));
-    setHintLine("借用展开：" + marks.join(" → "));
+    setHintLine("⇧" + a + b + "：" + marks.join(" → "));
   }
 
   function advanceBorrowAnim() {
@@ -1383,6 +1383,7 @@
     try {
       if (Audio) Audio.enter();
     } catch (e) {}
+    closeEnding();
     closeLevelSelect();
     const cover = document.getElementById("cover");
     if (cover) {
@@ -1413,7 +1414,7 @@
     shiftBtn.dataset.mod = "shift";
     shiftBtn.title = KEY_TITLE.Shift;
     shiftBtn.setAttribute("aria-label", KEY_TITLE.Shift);
-    shiftBtn.innerHTML = `${KEY_ICON.Shift}<span class="k">⇧</span>`;
+    shiftBtn.innerHTML = `${KEY_ICON.Shift}<span class="k">shift</span>`;
     shiftBtn.addEventListener("click", toggleSynth);
     root.appendChild(shiftBtn);
   }
@@ -1423,9 +1424,11 @@
     if (synth) {
       Audio.ui();
       setSynth(null);
+      setHintLine("");
     } else {
       Audio.click("Shift");
       setSynth({ stage: 1 });
+      setHintLine("⇧AB：先选 A");
     }
     updateChrome();
   }
@@ -1484,6 +1487,7 @@
         else Audio.ui();
         flashLetter(letter);
         setSynth({ stage: 2, a: letter });
+        setHintLine("⇧" + letter + "?：再选 B → " + letter + "⁻¹ → B → " + letter);
         updateChrome();
         return;
       }
@@ -1497,6 +1501,29 @@
 
     flashLetter(letter);
     commitStroke(letter);
+  }
+
+  function openEnding() {
+    const el = document.getElementById("ending");
+    if (!el) return;
+    const sub = document.getElementById("endingSub");
+    if (sub) {
+      sub.textContent =
+        "SHIFT · " +
+        String(LEVELS.length).padStart(2, "0") +
+        " / " +
+        String(LEVELS.length).padStart(2, "0");
+    }
+    closeLevelSelect();
+    el.classList.remove("hidden");
+    el.setAttribute("aria-hidden", "false");
+  }
+
+  function closeEnding() {
+    const el = document.getElementById("ending");
+    if (!el) return;
+    el.classList.add("hidden");
+    el.setAttribute("aria-hidden", "true");
   }
 
   function finishLevel() {
@@ -1514,8 +1541,13 @@
     nudgeBoard({ sx: 1.03, sy: 0.97, y: -3 });
     spawnBurst();
     Audio.success();
-    if (levelIndex >= LEVELS.length - 1) Audio.unlock();
-    setHintLine(levelIndex >= LEVELS.length - 1 ? "全部归位。" : "");
+    if (levelIndex >= LEVELS.length - 1) {
+      Audio.unlock();
+      setHintLine("");
+      window.setTimeout(() => openEnding(), prefersReducedMotion() ? 220 : 980);
+    } else {
+      setHintLine("");
+    }
     updateChrome();
   }
 
@@ -1727,6 +1759,15 @@
       }
       return;
     }
+    const endingEl = document.getElementById("ending");
+    if (endingEl && !endingEl.classList.contains("hidden")) {
+      if (e.key === "Escape" || e.key === "Enter") {
+        e.preventDefault();
+        closeEnding();
+        openLevelSelect(true);
+      }
+      return;
+    }
     const selectEl = document.getElementById("levelSelect");
     if (selectEl && !selectEl.classList.contains("hidden")) {
       if (e.key === "Escape" && inPlay) {
@@ -1801,10 +1842,27 @@
     } catch (e) {}
     openLevelSelect(false);
   });
+  const endingSelectBtn = document.getElementById("endingSelectBtn");
+  if (endingSelectBtn) {
+    endingSelectBtn.addEventListener("click", () => {
+      Audio.ui();
+      closeEnding();
+      openLevelSelect(true);
+    });
+  }
+  const endingReplayBtn = document.getElementById("endingReplayBtn");
+  if (endingReplayBtn) {
+    endingReplayBtn.addEventListener("click", () => {
+      Audio.ui();
+      closeEnding();
+      enterLevel(0);
+    });
+  }
   const mapBtn = document.getElementById("mapBtn");
   if (mapBtn) {
     mapBtn.addEventListener("click", () => {
       if (document.getElementById("cover") && !document.getElementById("cover").classList.contains("hidden")) return;
+      if (document.getElementById("ending") && !document.getElementById("ending").classList.contains("hidden")) return;
       openLevelSelect(!!inPlay);
     });
   }
