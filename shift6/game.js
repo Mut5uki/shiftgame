@@ -19,6 +19,8 @@
   const bctx = boardCv.getContext("2d");
   const gctx = goalCv.getContext("2d");
   const boardWrap = document.getElementById("boardWrap");
+  const goalFrame = document.querySelector(".goal-frame");
+  const consolePad = document.getElementById("consolePad");
   const passRoot = document.getElementById("passSlots");
   const pendingEl = document.getElementById("pendingWord");
 
@@ -36,6 +38,46 @@
   let unlockedMax = 0;
   let cleared = new Set();
   let inPlay = false;
+  let winWaveT0 = 0;
+  let lastFrameTime = performance.now();
+
+  const boardSpring = {
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    rot: 0,
+    vrot: 0,
+    sx: 1,
+    sy: 1,
+    vsx: 0,
+    vsy: 0,
+    active: false,
+  };
+
+  function prefersReducedMotion() {
+    return (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function easeOutBack(t, c1 = 1.45) {
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
 
   function loadProgress() {
     try {
@@ -97,13 +139,78 @@
   }
 
   function roundRect(ctx, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
     ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
     ctx.closePath();
+  }
+
+  function nudgeBoard({ x = 0, y = 0, rot = 0, sx = 1, sy = 1 } = {}) {
+    if (prefersReducedMotion()) return;
+    boardSpring.x += x;
+    boardSpring.y += y;
+    boardSpring.rot += rot;
+    boardSpring.sx += sx - 1;
+    boardSpring.sy += sy - 1;
+    boardSpring.active = true;
+  }
+
+  function tickBoardSpring(dt) {
+    if (!boardSpring.active) return;
+    if (boardWrap.classList.contains("shake") || boardWrap.classList.contains("ok")) {
+      boardWrap.style.transform = "";
+      return;
+    }
+    const k = 280;
+    const damp = 18;
+    const step = Math.min(0.033, dt);
+
+    boardSpring.vx += (-k * boardSpring.x - damp * boardSpring.vx) * step;
+    boardSpring.vy += (-k * boardSpring.y - damp * boardSpring.vy) * step;
+    boardSpring.vrot += (-k * boardSpring.rot - damp * boardSpring.vrot) * step;
+    boardSpring.vsx += (-k * (boardSpring.sx - 1) - damp * boardSpring.vsx) * step;
+    boardSpring.vsy += (-k * (boardSpring.sy - 1) - damp * boardSpring.vsy) * step;
+
+    boardSpring.x += boardSpring.vx * step;
+    boardSpring.y += boardSpring.vy * step;
+    boardSpring.rot += boardSpring.vrot * step;
+    boardSpring.sx += boardSpring.vsx * step;
+    boardSpring.sy += boardSpring.vsy * step;
+
+    const rest =
+      Math.abs(boardSpring.x) < 0.04 &&
+      Math.abs(boardSpring.y) < 0.04 &&
+      Math.abs(boardSpring.rot) < 0.02 &&
+      Math.abs(boardSpring.sx - 1) < 0.001 &&
+      Math.abs(boardSpring.sy - 1) < 0.001 &&
+      Math.abs(boardSpring.vx) < 0.08 &&
+      Math.abs(boardSpring.vy) < 0.08 &&
+      Math.abs(boardSpring.vrot) < 0.08;
+
+    if (rest) {
+      boardSpring.x = 0;
+      boardSpring.y = 0;
+      boardSpring.rot = 0;
+      boardSpring.sx = 1;
+      boardSpring.sy = 1;
+      boardSpring.vx = 0;
+      boardSpring.vy = 0;
+      boardSpring.vrot = 0;
+      boardSpring.vsx = 0;
+      boardSpring.vsy = 0;
+      boardSpring.active = false;
+      boardWrap.style.transform = "";
+      return;
+    }
+
+    boardWrap.style.transform =
+      `translate3d(${boardSpring.x.toFixed(2)}px, ${boardSpring.y.toFixed(2)}px, 0) ` +
+      `rotate(${boardSpring.rot.toFixed(2)}deg) ` +
+      `scale(${boardSpring.sx.toFixed(4)}, ${boardSpring.sy.toFixed(4)})`;
   }
 
   function allowedOps() {
@@ -147,37 +254,259 @@
     return got.every((s, i) => strokeId(s) === strokeId(exp[i]));
   }
 
-  function solidsOf(board) {
+  function solidsOf(b) {
     const out = [];
-    const n = board.length;
+    const n = b.length;
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
-        if (board[y][x]) out.push({ x, y });
+        if (b[y][x]) out.push({ x, y });
       }
     }
     return out;
   }
 
-  function stepAnimFields(from, to, letter, opts) {
-    const inv = !!(opts && opts.inv);
+  function alignmentStats(b, g) {
+    if (!b || !g) return { matched: 0, total: 0, ratio: 0 };
+    let matched = 0;
+    let total = 0;
+    for (let y = 0; y < b.length; y++) {
+      for (let x = 0; x < b.length; x++) {
+        if (g[y][x]) {
+          total++;
+          if (b[y][x]) matched++;
+        }
+      }
+    }
+    return { matched, total, ratio: total ? matched / total : 0 };
+  }
+
+  function boardGeometry(cssSize, n, pad = 10) {
+    const size = cssSize - pad * 2;
+    const cell = size / n;
+    const ox = (cssSize - size) / 2;
+    const oy = (cssSize - size) / 2;
+    return { size, cell, ox, oy };
+  }
+
+  function cellCenterPx(x, y, n) {
+    const cssSize = boardSizeFor(n);
+    const { cell, ox, oy } = boardGeometry(cssSize, n, 10);
+    return {
+      x: ox + (x + 0.5) * cell,
+      y: oy + (y + 0.5) * cell,
+      cell,
+    };
+  }
+
+  function spawnParticle(p) {
+    if (prefersReducedMotion()) return;
+    particles.push({
+      shape: "circle",
+      life: 1,
+      decay: 0.03,
+      vx: 0,
+      vy: 0,
+      g: 0.03,
+      drag: 0.96,
+      s: 4,
+      rot: 0,
+      vrot: 0,
+      color: css("--mark"),
+      ...p,
+    });
+  }
+
+  function spawnDropDust(tracks, n, inv) {
+    if (prefersReducedMotion()) return;
+    const moved = tracks.filter((tr) => tr.y0 !== tr.y1);
+    if (!moved.length) return;
+    nudgeBoard({ y: inv ? -4.5 : 5, sx: 1.022, sy: 0.978 });
+    for (const tr of moved) {
+      const c = cellCenterPx(tr.x, tr.y1, n);
+      const edgeY = inv ? c.y - c.cell * 0.36 : c.y + c.cell * 0.36;
+      for (let side of [-1, 1]) {
+        spawnParticle({
+          shape: "circle",
+          x: c.x + side * c.cell * 0.14,
+          y: edgeY,
+          vx: side * (0.9 + Math.random() * 1.1),
+          vy: (inv ? 0.5 : -0.65) - Math.random() * 0.6,
+          g: inv ? -0.02 : 0.02,
+          s: 3 + Math.random() * 2.5,
+          decay: 0.045,
+          color: Math.random() > 0.35 ? css("--tray-edge") : css("--mark"),
+        });
+      }
+    }
+  }
+
+  function spawnFlipSparks(n, isBorrow) {
+    if (prefersReducedMotion()) return;
+    const cssSize = boardSizeFor(n);
+    const { size, ox, oy } = boardGeometry(cssSize, n, 10);
+    const cx = ox + size / 2;
+    const col = isBorrow ? css("--sand") : css("--mark");
+    for (let i = 0; i < 6; i++) {
+      const py = oy + size * (0.14 + (i / 5) * 0.72);
+      spawnParticle({
+        shape: "spark",
+        x: cx,
+        y: py,
+        vx: (Math.random() - 0.5) * 2.2,
+        vy: (Math.random() - 0.5) * 1.2,
+        g: 0,
+        s: 4 + Math.random() * 2.5,
+        decay: 0.042,
+        color: col,
+      });
+    }
+  }
+
+  function spawnAlignSparkles(from, to) {
+    if (prefersReducedMotion() || !goal) return;
+    const n = to.length;
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        if (goal[y][x] && to[y][x] && !from[y][x]) {
+          const c = cellCenterPx(x, y, n);
+          for (let i = 0; i < 4; i++) {
+            const a = (Math.PI * 2 * i) / 4 + Math.random() * 0.5;
+            spawnParticle({
+              shape: "circle",
+              x: c.x,
+              y: c.y,
+              vx: Math.cos(a) * 1.1,
+              vy: Math.sin(a) * 1.1,
+              g: 0,
+              s: 2.8,
+              decay: 0.04,
+              color: css("--mark"),
+            });
+          }
+        }
+      }
+    }
+  }
+
+  function spawnRewindPuffs(from, to) {
+    if (prefersReducedMotion()) return;
+    const n = to.length;
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        if (from[y][x] !== to[y][x]) {
+          const c = cellCenterPx(x, y, n);
+          for (let i = 0; i < 3; i++) {
+            const a = Math.random() * Math.PI * 2;
+            spawnParticle({
+              shape: "circle",
+              x: c.x,
+              y: c.y,
+              vx: Math.cos(a) * 0.85,
+              vy: Math.sin(a) * 0.85,
+              g: 0,
+              s: 2.5 + Math.random() * 1.8,
+              decay: 0.05,
+              color: css("--tray-edge"),
+            });
+          }
+        }
+      }
+    }
+  }
+
+  function spawnBurst() {
+    if (prefersReducedMotion() || !board) return;
+    const n = board.length;
+    const cssSize = boardSizeFor(n);
+    const cx = cssSize / 2;
+    const cy = cssSize / 2;
+
+    // Expanding soft ring shockwave
+    spawnParticle({
+      shape: "ring",
+      x: cx,
+      y: cy,
+      r: cssSize * 0.14,
+      vr: cssSize * 0.015,
+      s: 3,
+      decay: 0.026,
+      color: css("--mark"),
+    });
+
+    // Cell-level celebratory confetti popping out of each solid tile
+    const solids = solidsOf(board);
+    const palette = [css("--mark"), css("--sand"), "#f7d788", "#9ec99b"];
+    const shapes = ["circle", "roundRect", "spark"];
+    for (const p of solids) {
+      const c = cellCenterPx(p.x, p.y, n);
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI * 2 * i) / 6 + Math.random() * 0.45;
+        const sp = 1.4 + Math.random() * 2.4;
+        spawnParticle({
+          shape: shapes[(i + p.x + p.y) % shapes.length],
+          x: c.x,
+          y: c.y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 1.1,
+          g: 0.055,
+          drag: 0.97,
+          s: 3.5 + Math.random() * 3.2,
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 0.18,
+          decay: 0.019 + Math.random() * 0.01,
+          color: palette[(i + p.x) % palette.length],
+        });
+      }
+    }
+  }
+
+  function tickParticles() {
+    if (!particles.length) return;
+    particles = particles.filter((p) => {
+      if (p.shape === "ring") {
+        p.r += p.vr;
+        p.life -= p.decay;
+        return p.life > 0;
+      }
+      p.vx *= p.drag;
+      p.vy = p.vy * p.drag + p.g;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vrot;
+      p.life -= p.decay;
+      return p.life > 0;
+    });
+  }
+
+  function stepAnimFields(from, to, letter, opts = {}) {
+    const inv = !!opts.inv;
     const n = from.length;
+    const reduced = prefersReducedMotion();
+    const scaleDur = (ms) => (reduced ? 12 : ms);
+
     if (letter === "H") {
+      const tracks = dropTracks(from, to);
+      const distances = tracks.map((tr) => Math.abs(tr.y1 - tr.y0)).filter((d) => d > 0);
       return {
         stepKind: "drop",
+        inv,
         from,
         to,
-        tracks: dropTracks(from, to),
+        tracks,
+        distances,
+        landedFired: false,
         flash: false,
-        dur: 210,
+        dur: scaleDur(265),
       };
     }
     if (letter === "I") {
       return {
         stepKind: "invert",
+        inv,
         from,
         to,
         flash: true,
-        dur: 180,
+        dur: scaleDur(245),
       };
     }
     if (letter === "S") {
@@ -185,19 +514,22 @@
       return {
         stepKind: "morph",
         morph: "slide",
+        inv,
         from,
         to,
         movers: solidsOf(from).map((p) => ({ x0: p.x, y0: p.y, dx, dy: 0 })),
         flash: false,
-        dur: 180,
+        dur: scaleDur(225),
       };
     }
     if (letter === "F") {
       return {
         stepKind: "morph",
         morph: "flip",
+        inv,
         from,
         to,
+        sparkFired: false,
         movers: solidsOf(from).map((p) => ({
           x0: p.x,
           y0: p.y,
@@ -205,19 +537,20 @@
           y1: p.y,
         })),
         flash: false,
-        dur: 200,
+        dur: scaleDur(255),
       };
     }
     if (letter === "T") {
       return {
         stepKind: "morph",
         morph: "turn",
+        inv,
         turnDir: inv ? -1 : 1,
         from,
         to,
         movers: solidsOf(from).map((p) => ({ x0: p.x, y0: p.y })),
         flash: false,
-        dur: 240,
+        dur: scaleDur(275),
       };
     }
     return {
@@ -225,8 +558,37 @@
       from,
       to,
       flash: false,
-      dur: 140,
+      dur: scaleDur(140),
     };
+  }
+
+  function triggerStepFeel(stepFields, phase = "single") {
+    const { stepKind, morph, inv, turnDir, distances, dur } = stepFields;
+    const letter =
+      stepKind === "drop"
+        ? "H"
+        : stepKind === "invert"
+          ? "I"
+          : morph === "slide"
+            ? "S"
+            : morph === "flip"
+              ? "F"
+              : morph === "turn"
+                ? "T"
+                : "";
+
+    if (letter && Audio.step) {
+      Audio.step(letter, { inv, phase, distances, dur });
+    }
+    if (morph === "slide") {
+      nudgeBoard({ x: inv ? 3.8 : -3.8 });
+    } else if (morph === "flip") {
+      nudgeBoard({ sx: 0.968, sy: 1.024 });
+    } else if (morph === "turn") {
+      nudgeBoard({ rot: (turnDir || 1) * 2.5 });
+    } else if (stepKind === "invert") {
+      nudgeBoard({ sx: 1.018, sy: 1.018 });
+    }
   }
 
   /** 借向 ⇧AB：依次播放 A⁻¹ → B → A */
@@ -234,10 +596,11 @@
     const mid1 = applyInv(cloneBoard(from), a);
     const mid2 = applyOp(mid1, b);
     const steps = [
-      { from: cloneBoard(from), to: mid1, letter: a, tag: "A⁻¹", inv: true },
-      { from: mid1, to: mid2, letter: b, tag: "B", inv: false },
-      { from: mid2, to: finalTo, letter: a, tag: "A", inv: false },
+      { from: cloneBoard(from), to: mid1, letter: a, tag: "A⁻¹", inv: true, phase: "aInv" },
+      { from: mid1, to: mid2, letter: b, tag: "B", inv: false, phase: "b" },
+      { from: mid2, to: finalTo, letter: a, tag: "A", inv: false, phase: "a" },
     ];
+    const fields = stepAnimFields(steps[0].from, steps[0].to, steps[0].letter, { inv: true });
     anim = {
       kind: "borrow",
       a,
@@ -245,10 +608,12 @@
       steps,
       index: 0,
       t0: performance.now(),
-      holdMs: 70,
-      ...stepAnimFields(steps[0].from, steps[0].to, steps[0].letter, { inv: true }),
+      holdMs: prefersReducedMotion() ? 0 : 80,
+      ...fields,
     };
+    boardWrap.classList.add("borrowing");
     flashLetter(a);
+    triggerStepFeel(fields, "aInv");
     updatePendingBorrow(0);
   }
 
@@ -259,29 +624,40 @@
     const a = anim.a;
     const b = anim.b;
     const chain = [a + "⁻¹", b, a];
+    pendingEl.innerHTML = chain
+      .map(
+        (g, i) =>
+          `<span class="pending-chip${i === index ? " active" : ""}">${g}</span>`
+      )
+      .join('<span class="pending-sep">→</span>');
     const marks = chain.map((g, i) => (i === index ? "[" + g + "]" : g));
-    pendingEl.textContent = "⇧ " + a + b + " · " + marks.join(" → ");
     setHintLine("借用展开：" + marks.join(" → "));
   }
 
   function advanceBorrowAnim() {
     if (!anim || anim.kind !== "borrow") return false;
+    const prevBoard = anim.steps[0].from;
     board = anim.to;
     boardWrap.classList.remove("flash");
     const next = anim.index + 1;
     if (next >= anim.steps.length) {
+      const finalBoard = board;
       anim = null;
+      boardWrap.classList.remove("borrowing");
       if (pendingEl) {
         pendingEl.textContent = "";
         pendingEl.classList.remove("show");
       }
       setHintLine("");
+      onMoveSettled(prevBoard, finalBoard);
       updateChrome();
       evaluate();
       return true;
     }
     const step = anim.steps[next];
+    const fields = stepAnimFields(step.from, step.to, step.letter, { inv: !!step.inv });
     flashLetter(step.letter);
+    triggerStepFeel(fields, step.phase);
     anim = {
       kind: "borrow",
       a: anim.a,
@@ -289,8 +665,8 @@
       steps: anim.steps,
       index: next,
       t0: performance.now(),
-      holdMs: 70,
-      ...stepAnimFields(step.from, step.to, step.letter, { inv: !!step.inv }),
+      holdMs: prefersReducedMotion() ? 0 : 80,
+      ...fields,
     };
     updatePendingBorrow(next);
     return true;
@@ -314,68 +690,129 @@
     return tracks;
   }
 
-  function drawBoard(ctx, cv, data, opts = {}) {
+  function syncCanvas(cv, cssSize) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const targetPx = Math.round(cssSize * dpr);
+    if (cv.width !== targetPx || cv.height !== targetPx) {
+      cv.width = targetPx;
+      cv.height = targetPx;
+    }
+    if (cv.style.width !== cssSize + "px") {
+      cv.style.width = cssSize + "px";
+      cv.style.height = cssSize + "px";
+    }
+    return dpr;
+  }
+
+  function drawBoard(ctx, cssSize, dpr, data, opts = {}) {
     const n = data.length;
     const pad = opts.pad ?? 8;
-    const w = cv.width;
-    const h = cv.height;
-    const size = Math.min(w, h) - pad * 2;
-    const cell = size / n;
-    const ox = (w - size) / 2;
-    const oy = (h - size) / 2;
+    const { size, cell, ox, oy } = boardGeometry(cssSize, n, pad);
     const c0 = css("--cell0");
     const c1 = css("--cell1");
     const ghostRing = css("--ghost-ring") || css("--mark");
+    const markCol = css("--mark");
+    const sandCol = css("--sand");
     const ink = css("--ink");
-    const gap = Math.max(1.2, cell * 0.08);
+    const gap = Math.max(1.4, cell * 0.085);
 
-    ctx.clearRect(0, 0, w, h);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssSize, cssSize);
+
+    // Paper tray inner border
     ctx.fillStyle = css("--paper");
-    ctx.strokeStyle = css("--line");
-    ctx.lineWidth = 1.5;
-    roundRect(ctx, ox - 4, oy - 4, size + 8, size + 8, 3);
+    ctx.strokeStyle = opts.borrowing ? sandCol : css("--line");
+    ctx.lineWidth = opts.borrowing ? 2 : 1.5;
+    roundRect(ctx, ox - 4, oy - 4, size + 8, size + 8, 6);
     ctx.fill();
     ctx.stroke();
 
-    function paintCell(x, y, fill) {
-      paintSolid(x, y, fill ? 1 : 0);
-    }
+    function paintTile(xFrac, yFrac, fillAmt, tileOpts = {}) {
+      const sx = tileOpts.sx == null ? 1 : tileOpts.sx;
+      const sy = tileOpts.sy == null ? 1 : tileOpts.sy;
+      const alpha = tileOpts.alpha == null ? 1 : tileOpts.alpha;
+      const angle = tileOpts.angle || 0;
+      const isGhostTrail = !!tileOpts.trail;
 
-    function paintSolid(xFrac, yFrac, fillAmt, scale) {
-      const s = scale == null ? 1 : scale;
-      if (s <= 0.02 && fillAmt) return;
+      if (fillAmt && (sx <= 0.02 || sy <= 0.02 || alpha <= 0.01)) return;
+
       const cw0 = cell - gap * 2;
       const ch0 = cell - gap * 2;
-      const cw = cw0 * (fillAmt ? s : 1);
-      const ch = ch0 * (fillAmt ? s : 1);
-      const px = ox + xFrac * cell + gap + (cw0 - cw) / 2;
-      const py = oy + yFrac * cell + gap + (ch0 - ch) / 2;
-      const r = Math.min(3, cw * 0.12);
-      roundRect(ctx, px, py, Math.max(0.5, cw), Math.max(0.5, ch), r);
-      ctx.fillStyle = fillAmt ? c1 : c0;
-      ctx.fill();
-      if (fillAmt) {
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 1;
-        ctx.stroke();
+      const cw = cw0 * (fillAmt ? sx : 1);
+      const ch = ch0 * (fillAmt ? sy : 1);
+      const cx = ox + (xFrac + 0.5) * cell;
+      const cy = oy + (yFrac + 0.5) * cell;
+      const r = Math.min(6, Math.min(cw, ch) * 0.22);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(cx, cy);
+      if (angle) ctx.rotate(angle);
+
+      if (!fillAmt) {
+        roundRect(ctx, -cw0 / 2, -ch0 / 2, cw0, ch0, Math.min(6, cw0 * 0.2));
+        ctx.fillStyle = c0;
+        ctx.fill();
+        ctx.restore();
+        return;
       }
+
+      if (isGhostTrail) {
+        roundRect(ctx, -cw / 2, -ch / 2, cw, ch, r);
+        ctx.fillStyle = tileOpts.trailColor || "rgba(39, 53, 43, 0.16)";
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
+
+      // Cozy tactile block: soft base + crisp inner highlight & bottom lip
+      roundRect(ctx, -cw / 2, -ch / 2, cw, ch, r);
+      ctx.fillStyle = tileOpts.fillColor || c1;
+      ctx.fill();
+
+      // Subtle bottom tactile bevel
+      if (ch > 8) {
+        ctx.save();
+        roundRect(ctx, -cw / 2, -ch / 2, cw, ch, r);
+        ctx.clip();
+        ctx.fillStyle = "rgba(15, 22, 17, 0.22)";
+        ctx.fillRect(-cw / 2, ch / 2 - Math.max(2, ch * 0.1), cw, Math.max(2, ch * 0.12));
+        ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+        ctx.fillRect(-cw / 2, -ch / 2, cw, Math.max(1.5, ch * 0.07));
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = tileOpts.winGlow ? markCol : ink;
+      ctx.lineWidth = tileOpts.winGlow ? 1.6 : 1;
+      roundRect(ctx, -cw / 2, -ch / 2, cw, ch, r);
+      ctx.stroke();
+
+      // Gentle alignment dot when solid rests on a goal cell
+      if (tileOpts.matched) {
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(2.2, Math.min(cw, ch) * 0.12), 0, Math.PI * 2);
+        ctx.fillStyle = markCol;
+        ctx.fill();
+      }
+
+      ctx.restore();
     }
 
-    function paintAt(x, yFrac, fill) {
-      paintSolid(x, yFrac, fill ? 1 : 0, 1);
+    function paintCell(x, y, fill, tileOpts) {
+      paintTile(x, y, fill ? 1 : 0, tileOpts);
     }
 
-    function paintWrapped(x, y, fill) {
-      paintAt(x, y, fill);
-      if (x < 0) paintAt(x + n, y, fill);
-      else if (x > n - 1) paintAt(x - n, y, fill);
-      if (y < 0) paintAt(x, y + n, fill);
-      else if (y > n - 1) paintAt(x, y - n, fill);
+    function paintWrapped(x, y, fill, tileOpts) {
+      paintTile(x, y, fill ? 1 : 0, tileOpts);
+      if (x < 0) paintTile(x + n, y, fill ? 1 : 0, tileOpts);
+      else if (x > n - 1) paintTile(x - n, y, fill ? 1 : 0, tileOpts);
+      if (y < 0) paintTile(x, y + n, fill ? 1 : 0, tileOpts);
+      else if (y > n - 1) paintTile(x, y - n, fill ? 1 : 0, tileOpts);
     }
 
     function paintGhosts(occupancy) {
       if (!opts.ghostGoal) return;
-      const ring = Math.max(1.8, cell * 0.045);
+      const ring = Math.max(1.8, cell * 0.05);
       for (let y = 0; y < n; y++) {
         for (let x = 0; x < n; x++) {
           if (!opts.ghostGoal[y][x]) continue;
@@ -383,7 +820,7 @@
           const py = oy + y * cell + gap;
           const cw = cell - gap * 2;
           const ch = cell - gap * 2;
-          const r = Math.min(3, cw * 0.12);
+          const r = Math.min(6, cw * 0.2);
           const occ = occupancy ? occupancy[y][x] : data[y][x];
           if (!occ) {
             roundRect(ctx, px, py, cw, ch, r);
@@ -391,9 +828,16 @@
             ctx.fill();
           }
           const inset = ring * 0.45;
-          roundRect(ctx, px + inset, py + inset, cw - inset * 2, ch - inset * 2, Math.max(1, r - 1));
-          ctx.strokeStyle = ghostRing;
-          ctx.lineWidth = ring;
+          roundRect(
+            ctx,
+            px + inset,
+            py + inset,
+            cw - inset * 2,
+            ch - inset * 2,
+            Math.max(2, r - 1)
+          );
+          ctx.strokeStyle = occ ? markCol : ghostRing;
+          ctx.lineWidth = occ ? ring * 1.15 : ring;
           ctx.stroke();
         }
       }
@@ -406,185 +850,369 @@
     }
 
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(ox, oy, size, size);
+    roundRect(ctx, ox, oy, size, size, 4);
     ctx.clip();
 
     if (opts.dropAnim) {
-      const { tracks, t, from } = opts.dropAnim;
+      const { tracks, raw, from, inv } = opts.dropAnim;
       paintEmptyGrid();
       const moving = new Set(tracks.map((tr) => tr.x + "," + tr.y0));
       for (let y = 0; y < n; y++) {
         for (let x = 0; x < n; x++) {
-          if (from[y][x] && !moving.has(x + "," + y)) paintCell(x, y, true);
+          if (from[y][x] && !moving.has(x + "," + y)) {
+            paintCell(x, y, true, { matched: !!(opts.ghostGoal && opts.ghostGoal[y][x]) });
+          }
         }
       }
+      const split = 0.72;
       for (const tr of tracks) {
-        const y = tr.y0 + (tr.y1 - tr.y0) * t;
-        paintAt(tr.x, y, true);
+        const dist = Math.abs(tr.y1 - tr.y0);
+        if (dist === 0) {
+          paintCell(tr.x, tr.y1, true, {
+            matched: !!(opts.ghostGoal && opts.ghostGoal[tr.y1][tr.x]),
+          });
+          continue;
+        }
+        if (raw < split) {
+          const u = raw / split;
+          const grav = u * u;
+          const y = tr.y0 + (tr.y1 - tr.y0) * grav;
+          const stretch = Math.min(0.16, 0.06 + dist * 0.03) * u;
+          paintTile(tr.x, y, 1, { sx: 1 - stretch * 0.72, sy: 1 + stretch });
+        } else {
+          const u = (raw - split) / (1 - split);
+          const bounce = Math.sin(u * Math.PI) * (1 - u * 0.25);
+          const impact = Math.min(0.24, 0.12 + dist * 0.035) * bounce;
+          const yOffset = (inv ? -1 : 1) * impact * 0.12;
+          paintTile(tr.x, tr.y1 + yOffset, 1, {
+            sx: 1 + impact,
+            sy: 1 - impact * 0.82,
+            matched: !!(opts.ghostGoal && opts.ghostGoal[tr.y1][tr.x]),
+          });
+        }
       }
       paintGhosts(data);
     } else if (opts.morphAnim) {
       const m = opts.morphAnim;
-      const t = m.t;
+      const raw = m.raw;
       paintEmptyGrid();
       if (m.morph === "slide") {
+        const t = easeOutBack(raw, 1.15);
+        const midPulse = Math.sin(Math.PI * clamp(raw, 0, 1));
         for (const mv of m.movers) {
-          paintWrapped(mv.x0 + mv.dx * t, mv.y0 + (mv.dy || 0) * t, true);
+          const xCur = mv.x0 + mv.dx * t;
+          // Soft cartoon motion trail behind sliding tile
+          paintWrapped(mv.x0 + mv.dx * Math.max(0, t - 0.35), mv.y0, true, {
+            trail: true,
+            sx: 0.92,
+            sy: 0.86,
+            alpha: 0.32 * (1 - raw),
+          });
+          paintWrapped(xCur, mv.y0 + (mv.dy || 0) * t, true, {
+            sx: 1 + 0.11 * midPulse,
+            sy: 1 - 0.08 * midPulse,
+          });
+        }
+        // Subtle wrap-portal glow on left/right borders
+        if (midPulse > 0.05) {
+          ctx.fillStyle = opts.borrowing ? sandCol : markCol;
+          ctx.globalAlpha = 0.28 * midPulse;
+          ctx.fillRect(ox, oy, 3.5, size);
+          ctx.fillRect(ox + size - 3.5, oy, 3.5, size);
+          ctx.globalAlpha = 1;
         }
       } else if (m.morph === "flip") {
+        const t = easeInOutCubic(raw);
+        const flipCos = Math.abs(Math.cos(Math.PI * raw));
+        const flipSin = Math.sin(Math.PI * raw);
+        // Center symmetry axis beam
+        ctx.save();
+        ctx.strokeStyle = opts.borrowing ? sandCol : markCol;
+        ctx.globalAlpha = 0.25 + 0.55 * flipSin;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ox + size / 2, oy + 4);
+        ctx.lineTo(ox + size / 2, oy + size - 4);
+        ctx.stroke();
+        ctx.restore();
+
         for (const mv of m.movers) {
-          paintAt(mv.x0 + (mv.x1 - mv.x0) * t, mv.y0 + (mv.y1 - mv.y0) * t, true);
+          paintTile(mv.x0 + (mv.x1 - mv.x0) * t, mv.y0 + (mv.y1 - mv.y0) * t, 1, {
+            sx: Math.max(0.08, flipCos),
+            sy: 1 + 0.08 * flipSin,
+          });
         }
       } else if (m.morph === "turn") {
+        const t = easeOutBack(raw, 1.25);
         const c = (n - 1) / 2;
         const ang = (Math.PI / 2) * m.turnDir * t;
         const cos = Math.cos(ang);
         const sin = Math.sin(ang);
+
+        // Subtle curved arc indicator around board center
+        const arcPulse = Math.sin(Math.PI * clamp(raw, 0, 1));
+        if (arcPulse > 0.05) {
+          ctx.save();
+          ctx.strokeStyle = opts.borrowing ? sandCol : markCol;
+          ctx.globalAlpha = 0.28 * arcPulse;
+          ctx.lineWidth = 2.5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          const rArc = size * 0.22;
+          const a0 = -Math.PI / 2;
+          const a1 = a0 + ang;
+          ctx.arc(ox + size / 2, oy + size / 2, rArc, a0, a1, m.turnDir < 0);
+          ctx.stroke();
+          ctx.restore();
+        }
+
         for (const mv of m.movers) {
           const dx = mv.x0 - c;
           const dy = mv.y0 - c;
           const x = c + dx * cos - dy * sin;
           const y = c + dx * sin + dy * cos;
-          paintAt(x, y, true);
+          paintTile(x, y, 1, { angle: ang });
         }
       }
       paintGhosts(m.to || data);
     } else if (opts.invertAnim) {
-      const { from, to, t } = opts.invertAnim;
+      const { from, to, raw } = opts.invertAnim;
       paintEmptyGrid();
+      const maxDiag = Math.max(1, 2 * (n - 1));
       for (let y = 0; y < n; y++) {
         for (let x = 0; x < n; x++) {
           const a = from[y][x];
           const b = to[y][x];
-          if (a && b) paintSolid(x, y, 1, 1);
-          else if (a) paintSolid(x, y, 1, 1 - t);
-          else if (b) paintSolid(x, y, 1, t);
+          const diag = (x + y) / maxDiag;
+          const local = clamp((raw * 1.44 - diag * 0.44), 0, 1);
+          if (local < 0.5) {
+            if (a) {
+              const s = 1 - easeOutCubic(local * 2);
+              paintTile(x, y, 1, { sx: Math.max(0.06, s), sy: 1 + 0.06 * local });
+            }
+          } else {
+            if (b) {
+              const s = easeOutBack((local - 0.5) * 2, 1.4);
+              paintTile(x, y, 1, {
+                sx: Math.max(0.06, s),
+                sy: Math.max(0.06, s),
+                matched: !!(opts.ghostGoal && opts.ghostGoal[y][x]),
+              });
+            }
+          }
         }
       }
-      paintGhosts(t < 0.5 ? from : to);
-    } else {
+      paintGhosts(raw < 0.5 ? from : to);
+    } else if (opts.rewindAnim) {
+      const { from, to, raw } = opts.rewindAnim;
+      paintEmptyGrid();
+      const t = easeOutBack(raw, 1.3);
       for (let y = 0; y < n; y++) {
-        for (let x = 0; x < n; x++) paintCell(x, y, data[y][x]);
+        for (let x = 0; x < n; x++) {
+          const a = from[y][x];
+          const b = to[y][x];
+          if (a && b) {
+            paintCell(x, y, true, { matched: !!(opts.ghostGoal && opts.ghostGoal[y][x]) });
+          } else if (b) {
+            paintTile(x, y, 1, {
+              sx: Math.max(0.06, t),
+              sy: Math.max(0.06, t),
+              matched: !!(opts.ghostGoal && opts.ghostGoal[y][x]),
+            });
+          } else if (a && raw < 0.5) {
+            const s = 1 - raw * 2;
+            paintTile(x, y, 1, { sx: s, sy: s, alpha: s });
+          }
+        }
+      }
+      paintGhosts(to);
+    } else {
+      // Idle or celebratory win wave
+      const winElapsed = opts.winElapsed || 0;
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          if (!data[y][x]) {
+            paintCell(x, y, false);
+            continue;
+          }
+          let sx = 1;
+          let sy = 1;
+          let winGlow = false;
+          if (winElapsed > 0 && !prefersReducedMotion()) {
+            const delay = (x + y) * 55;
+            const local = clamp((winElapsed - delay) / 360, 0, 1);
+            if (local > 0 && local < 1) {
+              const hop = Math.sin(local * Math.PI);
+              sx = 1 + 0.14 * hop;
+              sy = 1 + 0.14 * hop;
+              winGlow = true;
+            } else if (local >= 1) {
+              winGlow = true;
+            }
+          }
+          paintCell(x, y, true, {
+            sx,
+            sy,
+            winGlow,
+            matched: !!(opts.ghostGoal && opts.ghostGoal[y][x]),
+          });
+        }
       }
       paintGhosts();
     }
     ctx.restore();
 
-    if (opts.particles) {
+    if (opts.particles && opts.particles.length) {
       for (const p of opts.particles) {
-        ctx.globalAlpha = Math.max(0, p.life);
-        ctx.fillStyle = p.color;
-        ctx.fillRect(p.x, p.y, p.s, p.s);
+        const a = Math.max(0, p.life);
+        ctx.save();
+        ctx.globalAlpha = a;
+        if (p.shape === "ring") {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = Math.max(1, p.s * a);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (p.shape === "circle") {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, (p.s * 0.5) * (0.6 + 0.4 * a), 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.shape === "spark") {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          const r = p.s * 0.65;
+          ctx.beginPath();
+          ctx.moveTo(0, -r);
+          ctx.quadraticCurveTo(0, 0, r, 0);
+          ctx.quadraticCurveTo(0, 0, 0, r);
+          ctx.quadraticCurveTo(0, 0, -r, 0);
+          ctx.quadraticCurveTo(0, 0, 0, -r);
+          ctx.fill();
+        } else {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          roundRect(ctx, -p.s / 2, -p.s / 2, p.s, p.s, 1.5);
+          ctx.fill();
+        }
+        ctx.restore();
       }
-      ctx.globalAlpha = 1;
     }
-  }
-
-  function ease(t) {
-    return t * t * (3 - 2 * t);
   }
 
   function boardSizeFor(n) {
-    const room = Math.min(window.innerWidth - 120, window.innerHeight - 340);
-    const base = Math.max(220, Math.min(400, Math.floor(room)));
+    const stage = document.querySelector(".stage");
+    const isNarrow = window.innerWidth <= 560;
+    const overhead = isNarrow ? 156 : 56;
+    const stageH =
+      stage && stage.clientHeight > 120
+        ? stage.clientHeight - overhead
+        : window.innerHeight - (isNarrow ? 500 : 440);
+    const room = Math.min(window.innerWidth - (isNarrow ? 56 : 160), stageH);
+    const base = Math.max(180, Math.min(380, Math.floor(room)));
     if (n <= 3) return base;
     // 大盘略放大画布，但限制上限以免撑破布局
-    const bump = Math.min(160, (n - 3) * 40);
+    const bump = Math.min(140, (n - 3) * 36);
     return Math.min(base + bump, Math.max(base, Math.floor(room)));
   }
 
-  function spawnBurst() {
-    const cx = boardCv.width / 2;
-    const cy = boardCv.height / 2;
-    for (let i = 0; i < 18; i++) {
-      const a = (Math.PI * 2 * i) / 18 + Math.random() * 0.2;
-      const sp = 1.2 + Math.random() * 2.4;
-      particles.push({
-        x: cx,
-        y: cy,
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp,
-        life: 1,
-        s: 2 + Math.random() * 2,
-        color: Math.random() > 0.5 ? css("--mark") : css("--sand"),
-      });
+  function onMoveSettled(fromBoard, toBoard) {
+    if (!fromBoard || !toBoard || !goal) return;
+    if (boardsEqual(toBoard, goal)) return;
+    const before = alignmentStats(fromBoard, goal).matched;
+    const afterStats = alignmentStats(toBoard, goal);
+    if (afterStats.matched > before) {
+      spawnAlignSparkles(fromBoard, toBoard);
+      if (Audio.align) Audio.align(afterStats.ratio);
     }
   }
 
-  function tickParticles() {
-    particles = particles.filter((p) => {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.04;
-      p.life -= 0.03;
-      return p.life > 0;
-    });
-  }
+  function render(now = performance.now()) {
+    const dt = Math.max(0.001, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+    tickBoardSpring(dt);
 
-  function render() {
     let data = board;
     let dropAnim = null;
     let morphAnim = null;
     let invertAnim = null;
+    let rewindAnim = null;
+
     if (anim) {
       const holdMs = anim.kind === "borrow" ? anim.holdMs || 0 : 0;
       const moveEnd = anim.t0 + anim.dur;
       const holdEnd = moveEnd + holdMs;
-      const now = performance.now();
       if (anim.kind === "borrow" && now >= holdEnd) {
         advanceBorrowAnim();
         data = board;
       } else if (anim.kind !== "borrow" && now >= moveEnd) {
+        const prevBoard = anim.from;
+        const isRewind = anim.kind === "rewind";
         board = anim.to;
         data = board;
         anim = null;
         boardWrap.classList.remove("flash");
+        if (!isRewind) onMoveSettled(prevBoard, board);
         updateChrome();
         evaluate();
       } else {
-        const raw = now >= moveEnd ? 1 : Math.min(1, (now - anim.t0) / anim.dur);
-        const t = ease(raw);
+        const raw = now >= moveEnd ? 1 : clamp((now - anim.t0) / anim.dur, 0, 1);
         data = anim.to;
         if (anim.stepKind === "drop" || anim.kind === "drop") {
-          dropAnim = { tracks: anim.tracks, t, from: anim.from };
+          if (raw >= 0.72 && !anim.landedFired) {
+            anim.landedFired = true;
+            spawnDropDust(anim.tracks, anim.from.length, anim.inv);
+          }
+          dropAnim = { tracks: anim.tracks, raw, from: anim.from, inv: anim.inv };
         } else if (anim.stepKind === "morph") {
+          if (anim.morph === "flip" && raw >= 0.48 && !anim.sparkFired) {
+            anim.sparkFired = true;
+            spawnFlipSparks(anim.from.length, anim.kind === "borrow");
+          }
           morphAnim = {
             morph: anim.morph,
             movers: anim.movers,
             turnDir: anim.turnDir || 1,
-            t,
+            raw,
             to: anim.to,
           };
         } else if (anim.stepKind === "invert") {
-          invertAnim = { from: anim.from, to: anim.to, t };
-          if (anim.flash && raw > 0.2 && raw < 0.65) boardWrap.classList.add("flash");
+          invertAnim = { from: anim.from, to: anim.to, raw };
+          if (anim.flash && raw > 0.14 && raw < 0.6) boardWrap.classList.add("flash");
+        } else if (anim.stepKind === "rewind") {
+          rewindAnim = { from: anim.from, to: anim.to, raw };
         } else {
           data = raw < 0.45 ? anim.from : anim.to;
           if (anim.flash && raw > 0.25 && raw < 0.55) boardWrap.classList.add("flash");
         }
       }
     }
+
     tickParticles();
+
     const size = boardSizeFor((data || board).length);
-    if (boardCv.width !== size) {
-      boardCv.width = size;
-      boardCv.height = size;
-    }
-    drawBoard(bctx, boardCv, data, {
+    const dprB = syncCanvas(boardCv, size);
+    const winElapsed =
+      won && winWaveT0 ? Math.max(0, now - winWaveT0) : 0;
+
+    drawBoard(bctx, size, dprB, data, {
       ghostGoal: goal,
       pad: 10,
       particles,
       dropAnim,
       morphAnim,
       invertAnim,
+      rewindAnim,
+      borrowing: !!(anim && anim.kind === "borrow"),
+      winElapsed: winElapsed > 0 && winElapsed < 1100 ? winElapsed : 0,
     });
+
     const gs = Math.max(72, Math.min(110, 18 * goal.length + 36));
-    if (goalCv.width !== gs) {
-      goalCv.width = gs;
-      goalCv.height = gs;
-    }
-    drawBoard(gctx, goalCv, goal, { pad: 6 });
+    const dprG = syncCanvas(goalCv, gs);
+    drawBoard(gctx, gs, dprG, goal, { pad: 6 });
   }
 
   function buildSlots() {
@@ -623,15 +1251,26 @@
     }
     pendingEl.classList.add("show");
     if (synth.stage === 1) {
-      pendingEl.textContent = "⇧ → ? → ?";
+      pendingEl.innerHTML =
+        '<span class="pending-chip active">⇧</span>' +
+        '<span class="pending-sep">→</span>' +
+        '<span class="pending-chip">?</span>' +
+        '<span class="pending-sep">→</span>' +
+        '<span class="pending-chip">?</span>';
     } else {
-      pendingEl.textContent = "⇧ " + synth.a + " → ?";
+      pendingEl.innerHTML =
+        `<span class="pending-chip">⇧</span>` +
+        `<span class="pending-sep">·</span>` +
+        `<span class="pending-chip active">${synth.a}</span>` +
+        `<span class="pending-sep">→</span>` +
+        `<span class="pending-chip">?</span>`;
     }
   }
 
   function setSynth(state) {
     synth = state;
     document.getElementById("keys").classList.toggle("armed", !!synth);
+    if (consolePad) consolePad.classList.toggle("armed", !!synth);
     const shiftBtn = document.querySelector('.key[data-mod="shift"]');
     if (shiftBtn) shiftBtn.classList.toggle("armed", !!synth);
     updatePending();
@@ -676,7 +1315,7 @@
 
   function updateGuide() {
     const arrow = document.getElementById("guideArrow");
-    const pad = document.getElementById("consolePad");
+    const pad = consolePad;
     document.querySelectorAll(".key.guide").forEach((el) => el.classList.remove("guide"));
     const target = nextGuideTarget();
     if (!arrow || !pad || !target || !target.el) {
@@ -736,7 +1375,7 @@
       );
       if (isOpen) btn.addEventListener("click", () => enterLevel(i));
       grid.appendChild(btn);
-      });
+    });
     root.appendChild(grid);
   }
 
@@ -780,7 +1419,7 @@
   }
 
   function toggleSynth() {
-    if (won || anim || locked) return;
+    if (won || (anim && anim.kind !== "rewind") || locked) return;
     if (synth) {
       Audio.ui();
       setSynth(null);
@@ -801,9 +1440,11 @@
     anim = null;
     won = false;
     locked = false;
+    winWaveT0 = 0;
     particles = [];
     setSynth(null);
-    boardWrap.classList.remove("shake", "flash", "ok");
+    boardWrap.classList.remove("shake", "flash", "ok", "borrowing");
+    if (goalFrame) goalFrame.classList.remove("pulse");
     setHintLine("");
     const boards = document.getElementById("boards");
     if (boards) {
@@ -815,10 +1456,9 @@
     render();
   }
 
-  function commitStroke(stroke, flash) {
+  function commitStroke(stroke) {
     moves.push(stroke);
     setHintLine("");
-    Audio.click(stroke);
     const from = cloneBoard(board);
     const to = applyOp(from, stroke);
     if (String(stroke).includes(":")) {
@@ -832,11 +1472,16 @@
   }
 
   function onLetter(letter) {
-    if (won || anim || locked) return;
+    if (won || (anim && anim.kind !== "rewind") || locked) return;
+    if (anim && anim.kind === "rewind") {
+      board = anim.to;
+      anim = null;
+    }
 
     if (synth) {
       if (synth.stage === 1) {
-        Audio.ui();
+        if (Audio.stageA) Audio.stageA();
+        else Audio.ui();
         flashLetter(letter);
         setSynth({ stage: 2, a: letter });
         updateChrome();
@@ -846,19 +1491,27 @@
       const b = letter;
       flashLetter(letter);
       setSynth(null);
-      commitStroke(synthId(a, b), b === "I");
+      commitStroke(synthId(a, b));
       return;
     }
 
     flashLetter(letter);
-    commitStroke(letter, letter === "I");
+    commitStroke(letter);
   }
 
   function finishLevel() {
     won = true;
     locked = true;
+    winWaveT0 = performance.now();
     markCleared(levelIndex);
+    boardWrap.classList.remove("borrowing");
     boardWrap.classList.add("ok");
+    if (goalFrame) {
+      goalFrame.classList.remove("pulse");
+      void goalFrame.offsetWidth;
+      goalFrame.classList.add("pulse");
+    }
+    nudgeBoard({ sx: 1.03, sy: 0.97, y: -3 });
     spawnBurst();
     Audio.success();
     if (levelIndex >= LEVELS.length - 1) Audio.unlock();
@@ -899,22 +1552,26 @@
 
   function playAnim(from, to, stroke) {
     const letter = String(stroke);
+    const fields = stepAnimFields(from, to, letter, { inv: false });
     anim = {
       kind: letter === "H" ? "drop" : "step",
       t0: performance.now(),
-      ...stepAnimFields(from, to, letter, { inv: false }),
+      ...fields,
     };
+    triggerStepFeel(fields, "single");
   }
 
   function flashLetter(letter) {
     const el = document.querySelector(`.key[data-letter="${letter}"]`);
     if (!el) return;
+    el.classList.remove("pressed");
+    void el.offsetWidth;
     el.classList.add("pressed");
-    setTimeout(() => el.classList.remove("pressed"), 110);
+    setTimeout(() => el.classList.remove("pressed"), 180);
   }
 
   function undo() {
-    if (anim) return;
+    if (anim && anim.kind !== "rewind") return;
     // 过关后仍可撤销；失败抖动锁定期间除外
     if (locked && !won) return;
     if (synth) {
@@ -925,30 +1582,67 @@
     }
     if (!moves.length) return;
     Audio.undo();
+    const prevBoard = anim ? anim.to : cloneBoard(board);
     won = false;
     locked = false;
+    winWaveT0 = 0;
     moves.pop();
-    board = moves.length ? applyWord(cloneBoard(startBoard), moves) : cloneBoard(startBoard);
+    const targetBoard = moves.length ? applyWord(cloneBoard(startBoard), moves) : cloneBoard(startBoard);
     setHintLine("");
-    boardWrap.classList.remove("ok");
+    boardWrap.classList.remove("ok", "borrowing");
+    if (goalFrame) goalFrame.classList.remove("pulse");
+    if (prefersReducedMotion()) {
+      board = targetBoard;
+      anim = null;
+      updateChrome();
+      render();
+      evaluate();
+      return;
+    }
+    nudgeBoard({ x: -2.5, sx: 0.985, sy: 1.015 });
+    spawnRewindPuffs(prevBoard, targetBoard);
+    anim = {
+      kind: "rewind",
+      stepKind: "rewind",
+      from: prevBoard,
+      to: targetBoard,
+      t0: performance.now(),
+      dur: 155,
+    };
     updateChrome();
-    render();
-    evaluate();
   }
 
   function reset() {
-    if (anim) return;
+    if (anim && anim.kind !== "rewind") return;
     Audio.reset();
+    const prevBoard = anim ? anim.to : cloneBoard(board);
     won = false;
     locked = false;
+    winWaveT0 = 0;
     moves = [];
-    board = cloneBoard(startBoard);
-    anim = null;
+    const targetBoard = cloneBoard(startBoard);
     setSynth(null);
     setHintLine("");
-    boardWrap.classList.remove("shake", "ok");
+    boardWrap.classList.remove("shake", "ok", "borrowing");
+    if (goalFrame) goalFrame.classList.remove("pulse");
+    if (prefersReducedMotion() || boardsEqual(prevBoard, targetBoard)) {
+      board = targetBoard;
+      anim = null;
+      updateChrome();
+      render();
+      return;
+    }
+    nudgeBoard({ y: -3, sx: 0.98, sy: 1.02 });
+    spawnRewindPuffs(prevBoard, targetBoard);
+    anim = {
+      kind: "rewind",
+      stepKind: "rewind",
+      from: prevBoard,
+      to: targetBoard,
+      t0: performance.now(),
+      dur: 170,
+    };
     updateChrome();
-    render();
   }
 
   function setHintLine(text, asNext) {
@@ -1120,8 +1814,14 @@
       if (inPlay) closeLevelSelect();
     });
   }
-  function loop() {
-    if (anim || particles.length) render();
+
+  function loop(now) {
+    const winActive = won && winWaveT0 && now - winWaveT0 < 1100;
+    if (anim || particles.length || boardSpring.active || winActive) {
+      render(now);
+    } else {
+      lastFrameTime = now;
+    }
     requestAnimationFrame(loop);
   }
 
